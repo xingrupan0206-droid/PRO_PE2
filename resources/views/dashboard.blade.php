@@ -20,6 +20,9 @@
 <body>
 <header>
     <strong>SmilePro</strong>
+    @if (auth()->user()->employee)
+        <a href="{{ route('agenda.index') }}">Mijn agenda</a>
+    @endif
     <form method="POST" action="{{ route('logout') }}">
         @csrf
         <button type="submit">Uitloggen</button>
