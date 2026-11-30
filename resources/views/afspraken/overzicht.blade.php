@@ -164,7 +164,9 @@
         @if ($foutmelding ?? null)
             <p class="fout" role="alert">{{ $foutmelding }}</p>
         @endif
-        @if (session('melding'))
+        @if (session('melding') === 'Geen afspraak gevonden')
+            <p class="fout" role="alert">{{ session('melding') }}</p>
+        @elseif (session('melding'))
             <p class="succes" role="status">{{ session('melding') }}</p>
         @endif
 
