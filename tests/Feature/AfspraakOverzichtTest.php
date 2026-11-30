@@ -151,6 +151,59 @@ class AfspraakOverzichtTest extends TestCase
             ->assertDontSee('Tijdstip');
     }
 
+    public function test_admin_can_delete_appointment_after_confirmation(): void
+    {
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->get(route('afspraken.overzicht', ['week' => '2026-W46']))
+            ->assertOk()
+            ->assertSee('data-bevestig-verwijderen="bevestig-verwijderen-1"', false)
+            ->assertSee('Weet je zeker dat je deze afspraak wilt verwijderen?')
+            ->assertSee('Annuleren');
+
+        $this->actingAs($admin)
+            ->delete(route('afspraken.destroy', 1), [
+                'week' => '2026-W46',
+                'medewerker' => 'Pieter',
+            ])
+            ->assertRedirect(route('afspraken.overzicht', [
+                'week' => '2026-W46',
+                'medewerker' => 'Pieter',
+            ]))
+            ->assertSessionHas('melding', 'Afspraak Verwijderd');
+
+        $this->assertDatabaseMissing('afspraken', ['id' => 1]);
+    }
+
+    public function test_non_admin_cannot_delete_appointment(): void
+    {
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $employee = User::findOrFail(2);
+
+        $this->actingAs($employee)
+            ->delete(route('afspraken.destroy', 1))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('afspraken', ['id' => 1]);
+    }
+
+    public function test_deleting_an_appointment_that_is_already_gone_shows_not_found_message(): void
+    {
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+        DB::table('afspraken')->where('id', 1)->delete();
+
+        $this->actingAs($admin)
+            ->delete(route('afspraken.destroy', 1), ['week' => '2026-W46'])
+            ->assertRedirect(route('afspraken.overzicht', ['week' => '2026-W46']))
+            ->assertSessionHas('melding', 'Geen afspraak gevonden');
+    }
+
     public function test_status_filter_only_shows_appointments_with_the_selected_status(): void
     {
         $this->seed();

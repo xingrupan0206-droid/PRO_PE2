@@ -26,5 +26,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/afspraken', [AfspraakController::class, 'store'])->name('afspraken.store');
     });
 
+    Route::delete('/afspraken/{afspraak}', [AfspraakController::class, 'destroy'])
+        ->middleware('can:delete-appointment')
+        ->name('afspraken.destroy');
+
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });

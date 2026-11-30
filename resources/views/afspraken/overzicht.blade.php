@@ -39,6 +39,7 @@
         .toevoegen-knop:hover { border-color: #075985; background: #075985; color: white; }
         .toevoegen-knop:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
         .fout { margin: 0 0 20px; padding: 14px 16px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #991b1b; }
+        .succes { margin: 0 0 20px; padding: 14px 16px; border: 1px solid #bbf7d0; border-radius: 8px; background: #f0fdf4; color: #166534; }
         .week-weergave { display: block; }
         .dag-weergave { display: none; }
         .agenda-scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; padding-bottom: 8px; }
@@ -93,8 +94,13 @@
         .popup dl { margin: 16px 0 0; }
         .popup dt { margin-top: 12px; font-size: .75rem; font-weight: 800; text-transform: uppercase; color: #64748b; }
         .popup dd { margin: 2px 0 0; overflow-wrap: anywhere; }
-        .popup-acties { display: flex; justify-content: flex-end; margin-top: 24px; }
+        .popup-acties { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; }
+        .popup-acties form { margin: 0; }
         .popup-acties button { border-color: #0284c7; background: #0284c7; color: white; font-weight: 700; }
+        .popup-acties .verwijder-knop, .popup-acties .verwijder-bevestigd { border-color: #dc2626; background: #dc2626; color: white; font-weight: 700; }
+        .popup-acties .annuleren { border-color: #cbd5e1; background: white; color: #0f172a; }
+        .bevestiging-acties { justify-content: flex-end; }
+        .bevestiging-acties form { display: flex; }
 
         @media (max-width: 1100px) {
             .scroll-hint { display: block; }
@@ -157,6 +163,9 @@
 
         @if ($foutmelding ?? null)
             <p class="fout" role="alert">{{ $foutmelding }}</p>
+        @endif
+        @if (session('melding'))
+            <p class="succes" role="status">{{ session('melding') }}</p>
         @endif
 
         <div class="week-weergave">
@@ -351,11 +360,48 @@
                 @endif
             </dl>
 
-            <form method="dialog" class="popup-acties">
-                <button type="submit">Sluiten</button>
-            </form>
+            <div class="popup-acties">
+                @can('delete-appointment')
+                    <button class="verwijder-knop" type="button" data-bevestig-verwijderen="bevestig-verwijderen-{{ $afspraak['id'] }}">Verwijderen</button>
+                @endcan
+                <form method="dialog">
+                    <button type="submit">Sluiten</button>
+                </form>
+            </div>
         </div>
     </dialog>
+
+    @can('delete-appointment')
+        <dialog class="popup" id="bevestig-verwijderen-{{ $afspraak['id'] }}" aria-labelledby="bevestig-verwijderen-titel-{{ $afspraak['id'] }}">
+            <div class="popup-inhoud">
+                <div class="popup-kop">
+                    <div>
+                        <h3 id="bevestig-verwijderen-titel-{{ $afspraak['id'] }}">Weet je zeker dat je deze afspraak wilt verwijderen?</h3>
+                    </div>
+                </div>
+                <div class="popup-acties bevestiging-acties">
+                    <form method="dialog">
+                        <button class="annuleren" type="submit">Annuleren</button>
+                    </form>
+                    <form method="POST" action="{{ route('afspraken.destroy', $afspraak['id']) }}">
+                        @csrf
+                        @method('DELETE')
+                        <input type="hidden" name="week" value="{{ $week['sleutel'] }}">
+                        @if (request()->filled('datum'))
+                            <input type="hidden" name="datum" value="{{ request()->query('datum') }}">
+                        @endif
+                        @if ($statusFilter)
+                            <input type="hidden" name="status" value="{{ $statusFilter }}">
+                        @endif
+                        @if ($medewerkerFilter !== null && $medewerkerFilter !== '')
+                            <input type="hidden" name="medewerker" value="{{ $medewerkerFilter }}">
+                        @endif
+                        <button class="verwijder-bevestigd" type="submit">Verwijderen</button>
+                    </form>
+                </div>
+            </div>
+        </dialog>
+    @endcan
 @endforeach
 
 <form class="dag-navigatie" method="GET" action="{{ route('afspraken.overzicht') }}" aria-label="Datum kiezen">
@@ -397,6 +443,16 @@
 
             if (popup) {
                 popup.showModal();
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-bevestig-verwijderen]').forEach((knop) => {
+        knop.addEventListener('click', () => {
+            const bevestiging = document.getElementById(knop.dataset.bevestigVerwijderen);
+
+            if (bevestiging) {
+                bevestiging.showModal();
             }
         });
     });
