@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Afspraak;
+use App\Providers\Afspraak\Annuleren;
 use App\Providers\Afspraak\Overzicht;
 use App\Providers\Afspraak\Toevoegen;
 use App\Providers\Afspraak\Verwijderen;
@@ -39,9 +40,14 @@ class AfspraakController extends Controller
         return $toevoegen->verwerk($request);
     }
 
-    public function update(Request $request, Afspraak $afspraak, Wijzigen $wijzigen): View|RedirectResponse
+    public function update(Request $request, string $afspraak, Wijzigen $wijzigen): View|RedirectResponse
     {
         return $wijzigen->verwerk($request, $afspraak);
+    }
+
+    public function cancel(Request $request, string $afspraak, Annuleren $annuleren): RedirectResponse
+    {
+        return $annuleren->verwerk($request, $afspraak);
     }
 
     public function destroy(Request $request, string $afspraak, Verwijderen $verwijderen): RedirectResponse

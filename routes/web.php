@@ -31,6 +31,10 @@ Route::middleware('auth')->group(function () {
         Route::put('/afspraken/{afspraak}', [AfspraakController::class, 'update'])->name('afspraken.update');
     });
 
+    Route::patch('/afspraken/{afspraak}/annuleren', [AfspraakController::class, 'cancel'])
+        ->middleware('can:cancel-appointment')
+        ->name('afspraken.cancel');
+
     Route::delete('/afspraken/{afspraak}', [AfspraakController::class, 'destroy'])
         ->middleware('can:delete-appointment')
         ->name('afspraken.destroy');

@@ -150,13 +150,17 @@
 
             <div class="veld">
                 <label for="klant_id">Patiënt</label>
-                <select id="klant_id" name="klant_id" required>
-                    <option value="">Kies een patiënt</option>
-                    @foreach ($klanten as $id => $naam)
-                        <option value="{{ $id }}" @selected((string) old('klant_id', $oud['klant_id'] ?? '') === (string) $id)>{{ $naam }}</option>
-                    @endforeach
-                </select>
-                @error('klant_id')<span class="veld-fout">{{ $message }}</span>@enderror
+                @if ($isWijzigen)
+                    <input id="klant_id" class="status-lezen" type="text" value="{{ $klanten[$oud['klant_id']] ?? '' }}" readonly aria-readonly="true">
+                @else
+                    <select id="klant_id" name="klant_id" required>
+                        <option value="">Kies een patiënt</option>
+                        @foreach ($klanten as $id => $naam)
+                            <option value="{{ $id }}" @selected((string) old('klant_id', $oud['klant_id'] ?? '') === (string) $id)>{{ $naam }}</option>
+                        @endforeach
+                    </select>
+                    @error('klant_id')<span class="veld-fout">{{ $message }}</span>@enderror
+                @endif
             </div>
 
             <div class="veld">

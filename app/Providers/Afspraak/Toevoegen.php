@@ -21,6 +21,8 @@ class Toevoegen
 
     public const VERBINDINGSMELDING = 'Geen Verbinding';
 
+    private const TOEVOEGBARE_STATUSSEN = ['aangevraagd', 'bevestigd'];
+
     private const STANDAARD_BEHANDELING_ID = 1;
 
     private ?string $verbinding = null;
@@ -30,7 +32,7 @@ class Toevoegen
         try {
             return view('afspraken.nieuw', [
                 'klanten' => $this->klanten(),
-                'statussen' => Afspraak::STATUSSEN,
+                'statussen' => self::statussenVoorToevoegen(),
                 'foutmelding' => null,
                 'oud' => [],
             ]);
@@ -144,7 +146,7 @@ class Toevoegen
                 'eind_tijd' => ['required', 'date_format:H:i'],
                 'medewerker_id' => ['required', 'integer', 'exists:medewerkers,id'],
                 'klant_id' => ['required', 'integer', 'exists:patienten,id'],
-                'status' => ['required', 'in:'.implode(',', array_keys(Afspraak::STATUSSEN))],
+                'status' => ['required', 'in:'.implode(',', self::TOEVOEGBARE_STATUSSEN)],
                 'opmerking' => ['nullable', 'string', 'max:255'],
             ], [
                 'datum.after_or_equal' => 'Kies vandaag of een datum in de toekomst.',
@@ -264,10 +266,18 @@ class Toevoegen
         return [
             'medewerkers' => collect(),
             'klanten' => collect(),
-            'statussen' => Afspraak::STATUSSEN,
+            'statussen' => self::statussenVoorToevoegen(),
             'foutmelding' => $foutmelding,
             'oud' => [],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function statussenVoorToevoegen(): array
+    {
+        return array_intersect_key(Afspraak::STATUSSEN, array_flip(self::TOEVOEGBARE_STATUSSEN));
     }
 
     public function opVerbinding(?string $verbinding): static

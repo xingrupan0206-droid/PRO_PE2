@@ -35,9 +35,19 @@ class Wijzigen
         }
     }
 
-    public function verwerk(Request $request, Afspraak $afspraak): View|RedirectResponse
+    public function verwerk(Request $request, string $afspraakId): View|RedirectResponse
     {
+        $afspraak = null;
+
         try {
+            $afspraak = Afspraak::find($afspraakId);
+
+            if ($afspraak === null) {
+                return redirect()
+                    ->route('afspraken.overzicht')
+                    ->with('melding', 'Afspraak niet gevonden');
+            }
+
             $datumRegels = ['required', 'date_format:Y-m-d'];
 
             if ($afspraak->start_tijd->isFuture()) {
@@ -49,14 +59,13 @@ class Wijzigen
                 'tijdstip' => ['required', 'date_format:H:i'],
                 'eind_tijd' => ['required', 'date_format:H:i'],
                 'medewerker_id' => ['required', 'integer', 'exists:medewerkers,id'],
-                'klant_id' => ['required', 'integer', 'exists:patienten,id'],
                 'opmerking' => ['nullable', 'string', 'max:255'],
             ], [
                 'datum.after_or_equal' => 'Kies vandaag of een datum in de toekomst.',
             ]);
 
             $validator->after(function (ValidationValidator $validator) use ($request, $afspraak): void {
-                if ($validator->errors()->hasAny(['datum', 'tijdstip', 'eind_tijd', 'medewerker_id', 'klant_id'])) {
+                if ($validator->errors()->hasAny(['datum', 'tijdstip', 'eind_tijd', 'medewerker_id'])) {
                     return;
                 }
 
@@ -141,7 +150,6 @@ class Wijzigen
             $eindTijd = Carbon::parse($gegevens['datum'].' '.$gegevens['eind_tijd']);
 
             $velden = [
-                'patient_id' => $gegevens['klant_id'],
                 'medewerker_id' => $gegevens['medewerker_id'],
                 'start_tijd' => $startTijd,
                 'eind_tijd' => $eindTijd,
@@ -152,11 +160,22 @@ class Wijzigen
                 || $afspraak->eind_tijd === null
                 || ! $afspraak->eind_tijd->equalTo($eindTijd);
 
-            if ($planningIsGewijzigd) {
+            if ($afspraak->status !== 'geannuleerd' && $eindTijd->isPast()) {
+                $velden['status'] = 'afgerond';
+            } elseif ($afspraak->status !== 'geannuleerd' && $planningIsGewijzigd) {
                 $velden['status'] = 'verzet';
             }
 
-            $afspraak->fill($velden)->save();
+            $aantalBijgewerkt = DB::connection($afspraak->getConnectionName())
+                ->table('afspraken')
+                ->where('id', $afspraakId)
+                ->update($velden);
+
+            if ($aantalBijgewerkt === 0 && ! Afspraak::whereKey($afspraakId)->exists()) {
+                return redirect()
+                    ->route('afspraken.overzicht')
+                    ->with('melding', 'Afspraak niet gevonden');
+            }
 
             return redirect()
                 ->route('afspraken.overzicht', [
@@ -166,11 +185,13 @@ class Wijzigen
         } catch (PDOException|LostConnectionException $exception) {
             report($exception);
 
-            return view('afspraken.nieuw', array_merge(self::foutData($afspraak), [
+            $oudeWaarden = $afspraak ? self::formulierWaardenVoor($afspraak) : [];
+
+            return view('afspraken.nieuw', array_merge(self::foutData($afspraak ?? $afspraakId), [
                 'foutmelding' => self::FOUTMELDING,
                 'oud' => array_merge(
-                    self::formulierWaardenVoor($afspraak),
-                    $request->only(['datum', 'tijdstip', 'eind_tijd', 'medewerker_id', 'klant_id', 'opmerking']),
+                    $oudeWaarden,
+                    $request->only(['datum', 'tijdstip', 'eind_tijd', 'medewerker_id', 'opmerking']),
                 ),
             ]));
         }

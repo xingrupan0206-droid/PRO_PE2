@@ -53,7 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return false;
         };
 
-        $afspraakRoutes = ['afspraken.overzicht', 'afspraken.create', 'afspraken.beschikbaarheid', 'afspraken.store', 'afspraken.edit', 'afspraken.update', 'afspraken.destroy'];
+        $afspraakRoutes = ['afspraken.overzicht', 'afspraken.create', 'afspraken.beschikbaarheid', 'afspraken.store', 'afspraken.edit', 'afspraken.update', 'afspraken.cancel', 'afspraken.destroy'];
         $isAfspraakRoute = fn (Request $request): bool => $request->routeIs(...$afspraakRoutes);
 
         $renderAfspraakFout = function (Request $request): Response {
@@ -77,7 +77,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->view('afspraken.nieuw', Wijzigen::foutData($request->route('afspraak')));
             }
 
-            if ($request->routeIs('afspraken.overzicht', 'afspraken.destroy')) {
+            if ($request->routeIs('afspraken.overzicht', 'afspraken.cancel', 'afspraken.destroy')) {
                 return response()->view('afspraken.overzicht', Overzicht::foutData());
             }
 

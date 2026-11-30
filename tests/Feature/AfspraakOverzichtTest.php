@@ -283,6 +283,10 @@ class AfspraakOverzichtTest extends TestCase
             ->assertSee('textarea id="opmerking" name="opmerking" maxlength="255"', false)
             ->assertSee('Patiënt')
             ->assertSee('Kies een patiënt')
+            ->assertSee('value="aangevraagd"', false)
+            ->assertSee('value="bevestigd"', false)
+            ->assertDontSee('value="verzet"', false)
+            ->assertDontSee('value="geannuleerd"', false)
             ->assertSee('bevestigd');
     }
 
@@ -302,12 +306,14 @@ class AfspraakOverzichtTest extends TestCase
             ->assertSee('id="status" class="status-lezen" type="text" value="bevestigd" readonly', false)
             ->assertDontSee('name="status"', false)
             ->assertSee('name="_method" value="PUT"', false)
-            ->assertSee('name="klant_id"', false)
+            ->assertSee('id="klant_id" class="status-lezen" type="text" value="Emma Mulder" readonly', false)
+            ->assertDontSee('name="klant_id"', false)
             ->assertSee('name="opmerking"', false);
     }
 
     public function test_admin_sees_the_edit_link_in_the_appointment_popup(): void
     {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
         $this->seed();
         $this->maakNederlandseAfspraakData();
         $admin = User::findOrFail(1);
@@ -316,14 +322,58 @@ class AfspraakOverzichtTest extends TestCase
             ->get(route('afspraken.overzicht', ['week' => '2026-W49']))
             ->assertOk()
             ->assertSee(route('afspraken.edit', 7), false)
+            ->assertSee(route('afspraken.cancel', 7), false)
+            ->assertSee('id="bevestig-annuleren-7"', false)
+            ->assertSee('>Ja</button>', false)
             ->assertSeeInOrder([
-                '>Sluiten</button>',
-                '>Wijzigen</a>',
                 '>Verwijderen</button>',
+                '>Wijzigen</a>',
+                '>Annuleren</button>',
+                '>Sluiten</button>',
             ], false);
     }
 
-    public function test_admin_can_update_appointment_fields_without_changing_its_status(): void
+    public function test_admin_can_confirm_appointment_cancellation_and_status_becomes_cancelled(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->patch(route('afspraken.cancel', 7), ['week' => '2026-W49'])
+            ->assertRedirect(route('afspraken.overzicht', ['week' => '2026-W49']))
+            ->assertSessionHas('melding', 'Afspraak Geannuleerd');
+
+        $this->assertDatabaseHas('afspraken', [
+            'id' => 7,
+            'status' => 'geannuleerd',
+        ]);
+    }
+
+    public function test_canceling_an_appointment_deleted_by_another_user_shows_not_found(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+        DB::table('afspraken')->where('id', 7)->delete();
+
+        $this->actingAs($admin)
+            ->patch(route('afspraken.cancel', 7), ['week' => '2026-W49'])
+            ->assertRedirect(route('afspraken.overzicht', ['week' => '2026-W49']))
+            ->assertSessionHas('melding', 'Afspraak niet gevonden');
+
+        $this->assertDatabaseMissing('afspraken', ['id' => 7]);
+        $this->assertDatabaseCount('afspraken', 6);
+
+        $this->actingAs($admin)
+            ->get(route('afspraken.overzicht', ['week' => '2026-W49']))
+            ->assertOk()
+            ->assertSee('<p class="fout" role="alert">Afspraak niet gevonden</p>', false);
+    }
+
+    public function test_admin_can_update_appointment_fields_without_changing_patient_or_status(): void
     {
         $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
         $this->seed();
@@ -345,7 +395,7 @@ class AfspraakOverzichtTest extends TestCase
 
         $this->assertDatabaseHas('afspraken', [
             'id' => 7,
-            'patient_id' => 3,
+            'patient_id' => 2,
             'medewerker_id' => 2,
             'start_tijd' => '2026-12-02 10:00:00',
             'eind_tijd' => '2026-12-02 10:30:00',
@@ -406,6 +456,20 @@ class AfspraakOverzichtTest extends TestCase
         ]);
     }
 
+    public function test_scheduler_completes_past_appointments_but_leaves_cancelled_and_future_appointments_unchanged(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-30 17:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+
+        $this->artisan('afspraken:markeer-afgerond')->assertExitCode(0);
+
+        $this->assertDatabaseHas('afspraken', ['id' => 4, 'status' => 'afgerond']);
+        $this->assertDatabaseHas('afspraken', ['id' => 5, 'status' => 'afgerond']);
+        $this->assertDatabaseHas('afspraken', ['id' => 6, 'status' => 'geannuleerd']);
+        $this->assertDatabaseHas('afspraken', ['id' => 7, 'status' => 'bevestigd']);
+    }
+
     public function test_edit_availability_does_not_count_the_appointment_being_edited_as_a_conflict(): void
     {
         $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
@@ -430,7 +494,7 @@ class AfspraakOverzichtTest extends TestCase
         $admin = User::findOrFail(1);
 
         DB::table('afspraken')->insert([
-            'patient_id' => 3,
+            'patient_id' => 2,
             'medewerker_id' => 1,
             'start_tijd' => '2026-12-02 11:00:00',
             'eind_tijd' => '2026-12-02 11:30:00',
@@ -459,6 +523,39 @@ class AfspraakOverzichtTest extends TestCase
         ]);
     }
 
+    public function test_update_of_an_appointment_deleted_by_another_user_shows_not_found_and_saves_nothing(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->get(route('afspraken.edit', 7))
+            ->assertOk();
+
+        DB::table('afspraken')->where('id', 7)->delete();
+
+        $this->actingAs($admin)
+            ->put(route('afspraken.update', 7), [
+                'datum' => '2026-12-03',
+                'tijdstip' => '11:00',
+                'eind_tijd' => '11:30',
+                'medewerker_id' => 2,
+                'opmerking' => 'Gewijzigde gegevens',
+            ])
+            ->assertRedirect(route('afspraken.overzicht'))
+            ->assertSessionHas('melding', 'Afspraak niet gevonden');
+
+        $this->assertDatabaseMissing('afspraken', ['id' => 7]);
+        $this->assertDatabaseCount('afspraken', 6);
+
+        $this->actingAs($admin)
+            ->get(route('afspraken.overzicht'))
+            ->assertOk()
+            ->assertSee('<p class="fout" role="alert">Afspraak niet gevonden</p>', false);
+    }
+
     public function test_employee_cannot_edit_or_update_an_appointment(): void
     {
         $this->seed();
@@ -472,6 +569,22 @@ class AfspraakOverzichtTest extends TestCase
         $this->actingAs($employee)
             ->put(route('afspraken.update', 7), [])
             ->assertForbidden();
+    }
+
+    public function test_employee_cannot_cancel_an_appointment(): void
+    {
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $employee = User::findOrFail(2);
+
+        $this->actingAs($employee)
+            ->patch(route('afspraken.cancel', 7))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('afspraken', [
+            'id' => 7,
+            'status' => 'bevestigd',
+        ]);
     }
 
     public function test_date_availability_returns_only_working_employees_and_their_booked_times(): void
@@ -557,6 +670,29 @@ class AfspraakOverzichtTest extends TestCase
             ->assertSessionHasErrors([
                 'tijdstip' => 'Deze medewerker heeft al een afspraak op het gekozen tijdstip.',
             ]);
+
+        $this->assertDatabaseCount('afspraken', 7);
+    }
+
+    public function test_appointment_creation_rejects_statuses_other_than_requested_or_confirmed(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->from(route('afspraken.create'))
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-12-02',
+                'tijdstip' => '11:00',
+                'eind_tijd' => '11:30',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+                'status' => 'geannuleerd',
+            ])
+            ->assertRedirect(route('afspraken.create'))
+            ->assertSessionHasErrors('status');
 
         $this->assertDatabaseCount('afspraken', 7);
     }

@@ -96,9 +96,13 @@
         .popup dd { margin: 2px 0 0; overflow-wrap: anywhere; }
         .popup-acties { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; }
         .popup-acties form { margin: 0; }
+        .popup-acties.hoofd-acties { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+        .popup-acties-rij { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .popup-acties button { border-color: #0284c7; background: #0284c7; color: white; font-weight: 700; }
         .popup-acties .wijzig-knop { display: inline-flex; align-items: center; padding: 9px 14px; border: 1px solid #0284c7; border-radius: 8px; background: #0284c7; color: white; font-weight: 700; text-decoration: none; }
         .popup-acties .wijzig-knop:hover { border-color: #0369a1; background: #0369a1; }
+        .popup-acties .annuleer-knop, .popup-acties .annuleer-bevestigd { border-color: #d97706; background: #d97706; color: white; font-weight: 700; }
+        .popup-acties .annuleer-knop:hover, .popup-acties .annuleer-bevestigd:hover { border-color: #b45309; background: #b45309; }
         .popup-acties .verwijder-knop, .popup-acties .verwijder-bevestigd { border-color: #dc2626; background: #dc2626; color: white; font-weight: 700; }
         .popup-acties .annuleren { border-color: #cbd5e1; background: white; color: #0f172a; }
         .bevestiging-acties { justify-content: flex-end; }
@@ -166,7 +170,7 @@
         @if ($foutmelding ?? null)
             <p class="fout" role="alert">{{ $foutmelding }}</p>
         @endif
-        @if (session('melding') === 'Geen afspraak gevonden')
+        @if (in_array(session('melding'), ['Geen afspraak gevonden', 'Afspraak niet gevonden'], true))
             <p class="fout" role="alert">{{ session('melding') }}</p>
         @elseif (session('melding'))
             <p class="succes" role="status">{{ session('melding') }}</p>
@@ -364,16 +368,23 @@
                 @endif
             </dl>
 
-            <div class="popup-acties">
-                <form method="dialog">
-                    <button type="submit">Sluiten</button>
-                </form>
-                @can('edit-appointment')
-                    <a class="wijzig-knop" href="{{ route('afspraken.edit', $afspraak['id']) }}">Wijzigen</a>
-                @endcan
-                @can('delete-appointment')
-                    <button class="verwijder-knop" type="button" data-bevestig-verwijderen="bevestig-verwijderen-{{ $afspraak['id'] }}">Verwijderen</button>
-                @endcan
+            <div class="popup-acties hoofd-acties">
+                <div class="popup-acties-rij">
+                    @can('delete-appointment')
+                        <button class="verwijder-knop" type="button" data-bevestig-verwijderen="bevestig-verwijderen-{{ $afspraak['id'] }}">Verwijderen</button>
+                    @endcan
+                    @can('edit-appointment')
+                        <a class="wijzig-knop" href="{{ route('afspraken.edit', $afspraak['id']) }}">Wijzigen</a>
+                    @endcan
+                </div>
+                <div class="popup-acties-rij">
+                    @can('cancel-appointment')
+                        <button class="annuleer-knop" type="button" data-bevestig-annuleren="bevestig-annuleren-{{ $afspraak['id'] }}">Annuleren</button>
+                    @endcan
+                    <form method="dialog">
+                        <button type="submit">Sluiten</button>
+                    </form>
+                </div>
             </div>
         </div>
     </dialog>
@@ -404,6 +415,38 @@
                             <input type="hidden" name="medewerker" value="{{ $medewerkerFilter }}">
                         @endif
                         <button class="verwijder-bevestigd" type="submit">Verwijderen</button>
+                    </form>
+                </div>
+            </div>
+        </dialog>
+    @endcan
+
+    @can('cancel-appointment')
+        <dialog class="popup" id="bevestig-annuleren-{{ $afspraak['id'] }}" aria-labelledby="bevestig-annuleren-titel-{{ $afspraak['id'] }}">
+            <div class="popup-inhoud">
+                <div class="popup-kop">
+                    <div>
+                        <h3 id="bevestig-annuleren-titel-{{ $afspraak['id'] }}">Weet je zeker dat je deze afspraak wilt verwijderen?</h3>
+                    </div>
+                </div>
+                <div class="popup-acties bevestiging-acties">
+                    <form method="dialog">
+                        <button class="annuleren" type="submit">Annuleren</button>
+                    </form>
+                    <form method="POST" action="{{ route('afspraken.cancel', $afspraak['id']) }}">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="week" value="{{ $week['sleutel'] }}">
+                        @if (request()->filled('datum'))
+                            <input type="hidden" name="datum" value="{{ request()->query('datum') }}">
+                        @endif
+                        @if ($statusFilter)
+                            <input type="hidden" name="status" value="{{ $statusFilter }}">
+                        @endif
+                        @if ($medewerkerFilter !== null && $medewerkerFilter !== '')
+                            <input type="hidden" name="medewerker" value="{{ $medewerkerFilter }}">
+                        @endif
+                        <button class="annuleer-bevestigd" type="submit">Ja</button>
                     </form>
                 </div>
             </div>
@@ -457,6 +500,16 @@
     document.querySelectorAll('[data-bevestig-verwijderen]').forEach((knop) => {
         knop.addEventListener('click', () => {
             const bevestiging = document.getElementById(knop.dataset.bevestigVerwijderen);
+
+            if (bevestiging) {
+                bevestiging.showModal();
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-bevestig-annuleren]').forEach((knop) => {
+        knop.addEventListener('click', () => {
+            const bevestiging = document.getElementById(knop.dataset.bevestigAnnuleren);
 
             if (bevestiging) {
                 bevestiging.showModal();
