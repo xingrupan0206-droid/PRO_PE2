@@ -22,6 +22,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('can:add-appointment')->group(function () {
         Route::get('/afspraken/nieuw', [AfspraakController::class, 'create'])->name('afspraken.create');
+        Route::get('/afspraken/beschikbaarheid', [AfspraakController::class, 'availability'])->name('afspraken.beschikbaarheid');
         Route::post('/afspraken', [AfspraakController::class, 'store'])->name('afspraken.store');
     });
 

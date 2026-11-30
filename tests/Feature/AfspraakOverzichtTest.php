@@ -20,6 +20,7 @@ class AfspraakOverzichtTest extends TestCase
 
     public function test_employee_sees_a_week_agenda_with_clickable_appointment_details(): void
     {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
         $this->seed();
         $this->maakNederlandseAfspraakData();
         $employee = User::findOrFail(2);
@@ -182,6 +183,7 @@ class AfspraakOverzichtTest extends TestCase
 
     public function test_admin_can_open_the_add_appointment_form(): void
     {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
         $this->seed();
         $this->maakNederlandseAfspraakData();
         $admin = User::findOrFail(1);
@@ -191,21 +193,313 @@ class AfspraakOverzichtTest extends TestCase
             ->assertOk()
             ->assertViewIs('afspraken.nieuw')
             ->assertSee('Nieuwe afspraak toevoegen')
-            ->assertSee('Pieter Jansen')
+            ->assertSee('type="date" name="datum" min="2026-11-27"', false)
+            ->assertSee('data-vandaag="2026-11-27" data-minimale-tijd="12:15"', false)
+            ->assertSee('id="tijdstip" type="text" name="tijdstip"', false)
+            ->assertSee('id="eind_tijd" type="text" name="eind_tijd"', false)
+            ->assertSee('aria-haspopup="listbox"', false)
+            ->assertSee('role="listbox"', false)
+            ->assertDontSee('type="time"', false)
+            ->assertSee('Kies eerst een datum')
             ->assertSee('Jan Smit')
+            ->assertSee('textarea id="opmerking" name="opmerking" maxlength="255"', false)
+            ->assertSee('Patiënt')
+            ->assertSee('Kies een patiënt')
             ->assertSee('bevestigd');
     }
 
-    public function test_admin_can_add_an_appointment_and_it_appears_in_the_overview(): void
+    public function test_date_availability_returns_only_working_employees_and_their_booked_times(): void
     {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        DB::table('afspraken')->insert([
+            'patient_id' => 1,
+            'medewerker_id' => 1,
+            'start_tijd' => '2026-12-02 11:00:00',
+            'eind_tijd' => '2026-12-02 11:30:00',
+            'status' => 'geannuleerd',
+        ]);
+
+        $this->actingAs($admin)
+            ->getJson(route('afspraken.beschikbaarheid', ['datum' => '2026-12-02']))
+            ->assertOk()
+            ->assertJsonCount(3, 'medewerkers')
+            ->assertJsonPath('medewerkers.2.id', 1)
+            ->assertJsonPath('medewerkers.2.diensten.0.begin', '08:30')
+            ->assertJsonPath('medewerkers.2.afspraken', [
+                ['begin' => '10:00', 'eind' => '10:30'],
+            ]);
+    }
+
+    public function test_employee_without_a_shift_on_the_selected_day_cannot_be_chosen(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->from(route('afspraken.create'))
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-12-02',
+                'tijdstip' => '11:00',
+                'eind_tijd' => '11:30',
+                'medewerker_id' => 4,
+                'klant_id' => 3,
+                'status' => 'bevestigd',
+            ])
+            ->assertRedirect(route('afspraken.create'))
+            ->assertSessionHasErrors([
+                'medewerker_id' => 'Deze medewerker is op die datum niet beschikbaar op de gekozen tijden.',
+            ]);
+
+        $this->assertDatabaseCount('afspraken', 7);
+    }
+
+    public function test_employee_appointment_overlap_is_rejected(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->from(route('afspraken.create'))
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-12-02',
+                'tijdstip' => '10:15',
+                'eind_tijd' => '10:45',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+                'status' => 'bevestigd',
+                'opmerking' => 'Controle, graag bellen bij aankomst.',
+            ])
+            ->assertRedirect(route('afspraken.create'))
+            ->assertSessionHasErrors([
+                'tijdstip' => 'Deze medewerker heeft al een afspraak op het gekozen tijdstip.',
+            ]);
+
+        $this->assertDatabaseCount('afspraken', 7);
+    }
+
+    public function test_past_appointment_date_is_rejected(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->from(route('afspraken.create'))
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-11-26',
+                'tijdstip' => '14:15',
+                'eind_tijd' => '14:45',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+                'status' => 'bevestigd',
+            ])
+            ->assertRedirect(route('afspraken.create'))
+            ->assertSessionHasErrors([
+                'datum' => 'Kies vandaag of een datum in de toekomst.',
+            ]);
+
+        $this->assertDatabaseCount('afspraken', 7);
+    }
+
+    public function test_past_time_on_today_is_rejected(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->from(route('afspraken.create'))
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-11-27',
+                'tijdstip' => '11:59',
+                'eind_tijd' => '12:30',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+                'status' => 'bevestigd',
+            ])
+            ->assertRedirect(route('afspraken.create'))
+            ->assertSessionHasErrors([
+                'tijdstip' => 'Kies een begintijd in de toekomst.',
+            ]);
+
+        $this->assertDatabaseCount('afspraken', 7);
+    }
+
+    public function test_future_time_today_can_be_added(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
         $this->seed();
         $this->maakNederlandseAfspraakData();
         $admin = User::findOrFail(1);
 
         $this->actingAs($admin)
             ->post(route('afspraken.store'), [
-                'datum' => '2026-12-05',
-                'tijdstip' => '14:15',
+                'datum' => '2026-11-27',
+                'tijdstip' => '12:15',
+                'eind_tijd' => '12:30',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+                'status' => 'bevestigd',
+            ])
+            ->assertRedirect(route('afspraken.overzicht', ['week' => '2026-W48']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('afspraken', [
+            'patient_id' => 3,
+            'medewerker_id' => 1,
+            'start_tijd' => '2026-11-27 12:15:00',
+            'eind_tijd' => '2026-11-27 12:30:00',
+            'status' => 'bevestigd',
+        ]);
+    }
+
+    public function test_beginning_before_opening_time_is_rejected(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->from(route('afspraken.create'))
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-12-03',
+                'tijdstip' => '07:30',
+                'eind_tijd' => '08:00',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+                'status' => 'bevestigd',
+            ])
+            ->assertRedirect(route('afspraken.create'))
+            ->assertSessionHasErrors([
+                'tijdstip' => 'De begintijd moet tussen 08:00 en 17:45 liggen.',
+            ]);
+
+        $this->assertDatabaseCount('afspraken', 7);
+    }
+
+    public function test_end_after_closing_time_is_rejected(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->from(route('afspraken.create'))
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-12-03',
+                'tijdstip' => '17:30',
+                'eind_tijd' => '18:15',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+                'status' => 'bevestigd',
+            ])
+            ->assertRedirect(route('afspraken.create'))
+            ->assertSessionHasErrors([
+                'eind_tijd' => 'De eindtijd moet uiterlijk 18:00 zijn.',
+            ]);
+
+        $this->assertDatabaseCount('afspraken', 7);
+    }
+
+    public function test_beginning_time_must_be_on_a_quarter_hour(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->from(route('afspraken.create'))
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-12-03',
+                'tijdstip' => '10:10',
+                'eind_tijd' => '10:30',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+                'status' => 'bevestigd',
+            ])
+            ->assertRedirect(route('afspraken.create'))
+            ->assertSessionHasErrors([
+                'tijdstip' => 'Kies een begintijd per kwartier.',
+            ]);
+
+        $this->assertDatabaseCount('afspraken', 7);
+    }
+
+    public function test_end_time_must_be_on_a_quarter_hour(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->from(route('afspraken.create'))
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-12-03',
+                'tijdstip' => '10:15',
+                'eind_tijd' => '10:20',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+                'status' => 'bevestigd',
+            ])
+            ->assertRedirect(route('afspraken.create'))
+            ->assertSessionHasErrors([
+                'eind_tijd' => 'Kies een eindtijd per kwartier.',
+            ]);
+
+        $this->assertDatabaseCount('afspraken', 7);
+    }
+
+    public function test_end_time_must_be_after_start_time(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->from(route('afspraken.create'))
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-12-03',
+                'tijdstip' => '10:30',
+                'eind_tijd' => '10:30',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+                'status' => 'bevestigd',
+            ])
+            ->assertRedirect(route('afspraken.create'))
+            ->assertSessionHasErrors([
+                'eind_tijd' => 'De eindtijd moet na de begintijd liggen.',
+            ]);
+
+        $this->assertDatabaseCount('afspraken', 7);
+    }
+
+    public function test_admin_can_add_an_appointment_and_it_appears_in_the_overview(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-12-03',
+                'tijdstip' => '08:30',
+                'eind_tijd' => '09:00',
                 'medewerker_id' => 1,
                 'klant_id' => 3,
                 'status' => 'bevestigd',
@@ -216,20 +510,23 @@ class AfspraakOverzichtTest extends TestCase
             ->assertDatabaseHas('afspraken', [
                 'patient_id' => 3,
                 'medewerker_id' => 1,
-                'start_tijd' => '2026-12-05 14:15:00',
+                'start_tijd' => '2026-12-03 08:30:00',
+                'eind_tijd' => '2026-12-03 09:00:00',
                 'status' => 'bevestigd',
+                'opmerking' => 'Controle, graag bellen bij aankomst.',
             ]);
 
         $this->actingAs($admin)
             ->get(route('afspraken.overzicht', ['week' => '2026-W49']))
             ->assertOk()
-            ->assertSee('05-12-2026')
-            ->assertSee('14:15')
+            ->assertSee('03-12-2026')
+            ->assertSee('08:30')
             ->assertSee('Ahmed Yilmaz');
     }
 
     public function test_appointment_is_not_saved_when_database_is_unavailable(): void
     {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
         $this->seed();
         $this->maakNederlandseAfspraakData();
         $admin = User::findOrFail(1);
@@ -241,6 +538,7 @@ class AfspraakOverzichtTest extends TestCase
             ->post(route('afspraken.store'), [
                 'datum' => '2026-12-05',
                 'tijdstip' => '14:15',
+                'eind_tijd' => '14:45',
                 'medewerker_id' => 1,
                 'klant_id' => 3,
                 'status' => 'bevestigd',
@@ -393,6 +691,14 @@ class AfspraakOverzichtTest extends TestCase
             $table->string('opmerking')->nullable();
         });
 
+        Schema::create('beschikbaarheid', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->unsignedInteger('medewerker_id');
+            $table->unsignedTinyInteger('dag_van_week');
+            $table->time('begintijd');
+            $table->time('eindtijd');
+        });
+
         DB::table('gebruikers')->insert([
             ['id' => 1, 'voornaam' => 'Sanne', 'tussenvoegsel' => 'de', 'achternaam' => 'Vries'],
             ['id' => 2, 'voornaam' => 'Pieter', 'tussenvoegsel' => null, 'achternaam' => 'Jansen'],
@@ -411,6 +717,17 @@ class AfspraakOverzichtTest extends TestCase
             ['id' => 2, 'gebruiker_id' => 3],
             ['id' => 3, 'gebruiker_id' => 4],
             ['id' => 4, 'gebruiker_id' => 5],
+        ]);
+
+        DB::table('beschikbaarheid')->insert([
+            ['medewerker_id' => 1, 'dag_van_week' => 1, 'begintijd' => '08:30:00', 'eindtijd' => '12:30:00'],
+            ['medewerker_id' => 1, 'dag_van_week' => 1, 'begintijd' => '13:30:00', 'eindtijd' => '17:00:00'],
+            ['medewerker_id' => 1, 'dag_van_week' => 3, 'begintijd' => '08:30:00', 'eindtijd' => '12:30:00'],
+            ['medewerker_id' => 1, 'dag_van_week' => 3, 'begintijd' => '13:30:00', 'eindtijd' => '17:00:00'],
+            ['medewerker_id' => 1, 'dag_van_week' => 4, 'begintijd' => '08:30:00', 'eindtijd' => '17:00:00'],
+            ['medewerker_id' => 1, 'dag_van_week' => 5, 'begintijd' => '08:30:00', 'eindtijd' => '12:30:00'],
+            ['medewerker_id' => 2, 'dag_van_week' => 3, 'begintijd' => '09:00:00', 'eindtijd' => '17:00:00'],
+            ['medewerker_id' => 3, 'dag_van_week' => 3, 'begintijd' => '09:00:00', 'eindtijd' => '17:00:00'],
         ]);
 
         DB::table('patienten')->insert([

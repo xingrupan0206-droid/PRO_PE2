@@ -5,10 +5,9 @@ namespace App\Providers\Afspraak;
 use App\Models\Afspraak;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\ConnectionException;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use PDOException;
 
 class Overzicht
 {
@@ -70,7 +69,7 @@ class Overzicht
     {
         $statusFilter = $request->string('status')->toString();
 
-        if (! array_key_exists($statusFilter, Afspraak::STATUSSEN)) {
+        if (! \array_key_exists($statusFilter, Afspraak::STATUSSEN)) {
             $statusFilter = null;
         }
 
@@ -111,7 +110,9 @@ class Overzicht
             }
 
             $uren = self::werktijdUren();
-            $afspraken = $query->get()
+            /** @var \Illuminate\Database\Eloquent\Collection<int, Afspraak> $afspraakModellen */
+            $afspraakModellen = $query->get();
+            $afspraken = $afspraakModellen
                 ->map(fn (Afspraak $afspraak): array => $this->mapAfspraak($afspraak));
             $dag = self::dagGegevens($gekozenDatum, $afspraken, $uren);
 
@@ -133,7 +134,7 @@ class Overzicht
                     ->unique('id')
                     ->values(),
             ];
-        } catch (QueryException|ConnectionException $exception) {
+        } catch (PDOException $exception) {
             report($exception);
 
             return self::foutData();
@@ -215,7 +216,7 @@ class Overzicht
     private static function werktijdUren(): Collection
     {
         return collect(range(self::START_WERKTIJD, self::EIND_WERKTIJD))
-            ->map(fn (int $uur): string => sprintf('%02d:00', $uur));
+            ->map(fn (int $uur): string => \sprintf('%02d:00', $uur));
     }
 
     /**

@@ -2,8 +2,22 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property-read int $id
+ * @property-read Carbon $start_tijd
+ * @property-read Carbon|null $eind_tijd
+ * @property-read string $status
+ * @property-read string|null $opmerking
+ * @property-read string|null $medewerker_voornaam
+ * @property-read string|null $medewerker_tussenvoegsel
+ * @property-read string|null $medewerker_achternaam
+ * @property-read string|null $patient_voornaam
+ * @property-read string|null $patient_tussenvoegsel
+ * @property-read string|null $patient_achternaam
+ */
 class Afspraak extends Model
 {
     /** @var array<string, string> */

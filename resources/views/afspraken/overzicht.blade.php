@@ -24,12 +24,17 @@
         .navigatie a { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 8px; color: #0f172a; text-decoration: none; background: white; }
         .navigatie a:hover { background: #f1f5f9; }
         .huidige-week { border-color: #0284c7 !important; color: #0369a1 !important; font-weight: 700; }
-        .desktop-datum-kiezer { display: flex; align-items: center; gap: 8px; }
-        .desktop-datum-kiezer label { color: #334155; font-size: .85rem; font-weight: 700; }
-        .desktop-datum-kiezer input { max-width: 180px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; font: inherit; }
+        .desktop-datum-kiezer { position: relative; display: grid; width: 40px; height: 40px; place-items: center; }
+        .datum-knop { display: grid; width: 100%; height: 100%; padding: 0; place-items: center; border-color: #cbd5e1; color: #0369a1; }
+        .datum-knop:hover { background: #e0f2fe; }
+        .datum-knop svg { width: 20px; height: 20px; }
+        .datum-invoer { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; }
         .filter { display: flex; align-items: center; gap: 8px; }
         .filter label { font-size: .85rem; font-weight: 700; color: #334155; }
         .filter select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; font: inherit; }
+        .toevoegen-knop { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; padding: 7px 12px; border: 1px solid #0369a1; border-radius: 8px; background: #0369a1; color: white; font-size: .9rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .toevoegen-knop:hover { border-color: #075985; background: #075985; color: white; }
+        .toevoegen-knop:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
         .fout { margin: 0 0 20px; padding: 14px 16px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #991b1b; }
         .week-weergave { display: block; }
         .dag-weergave { display: none; }
@@ -101,8 +106,7 @@
             .dag-navigatie a, .datum-keuze { display: grid; width: 46px; height: 46px; place-items: center; border: 0; border-radius: 12px; background: transparent; color: #0369a1; text-decoration: none; }
             .dag-navigatie a:hover, .datum-keuze:hover { background: #e0f2fe; }
             .dag-navigatie svg { width: 21px; height: 21px; }
-            .datum-keuze { position: relative; width: 52px; height: 46px; border: 1px solid #cbd5e1; background: white; cursor: pointer; }
-            .datum-keuze input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+            .datum-keuze { width: 52px; height: 46px; border: 1px solid #cbd5e1; background: white; }
             .dag-datum-filter { width: 100%; }
             .dag-datum-filter select { flex: 1; }
         }
@@ -166,13 +170,20 @@
                         @if ($statusFilter)
                             <input type="hidden" name="status" value="{{ $statusFilter }}">
                         @endif
-                        <label for="desktop-datum-kiezer">Datum</label>
-                        <input id="desktop-datum-kiezer" type="date" name="datum" value="{{ $dag['datum'] }}" aria-label="Kies jaar, maand en dag" onchange="this.form.submit()">
+                        <button class="datum-knop" type="button" data-datum-kiezer="desktop-datum-kiezer" aria-label="Kies een datum">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+                        </button>
+                        <input class="datum-invoer" id="desktop-datum-kiezer" type="date" name="datum" value="{{ $dag['datum'] }}" aria-label="Kies jaar, maand en dag" onchange="this.form.submit()">
                     </form>
                 </div>
 
                 <form class="filter" method="GET" action="{{ route('afspraken.overzicht') }}">
                     <input type="hidden" name="week" value="{{ $week['sleutel'] }}">
+                    @if (! ($foutmelding ?? null))
+                        @can('add-appointment')
+                            <a class="toevoegen-knop" href="{{ route('afspraken.create') }}"><span aria-hidden="true">+</span> Toevoegen</a>
+                        @endcan
+                    @endif
                     <label for="status-week">Status</label>
                     <select id="status-week" name="status" onchange="this.form.submit()">
                         <option value="">Alle statussen</option>
@@ -234,6 +245,11 @@
                 </div>
                 <form class="dag-datum-filter" method="GET" action="{{ route('afspraken.overzicht') }}">
                     <input type="hidden" name="datum" value="{{ $dag['datum'] }}">
+                    @if (! ($foutmelding ?? null))
+                        @can('add-appointment')
+                            <a class="toevoegen-knop" href="{{ route('afspraken.create') }}"><span aria-hidden="true">+</span> Toevoegen</a>
+                        @endcan
+                    @endif
                     <label for="status-dag">Status</label>
                     <select id="status-dag" name="status" onchange="this.form.submit()">
                         <option value="">Alle statussen</option>
@@ -319,16 +335,29 @@
     <a href="{{ route('afspraken.overzicht', array_filter(['datum' => $dag['vorige'], 'status' => $statusFilter])) }}" aria-label="Vorige dag">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
     </a>
-    <label class="datum-keuze" for="dag-datum-kiezer" aria-label="Kies een datum">
+    <button class="datum-keuze" type="button" data-datum-kiezer="dag-datum-kiezer" aria-label="Kies een datum">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
-        <input id="dag-datum-kiezer" type="date" name="datum" value="{{ $dag['datum'] }}" aria-label="Kies jaar, maand en dag" onchange="this.form.submit()">
-    </label>
+    </button>
+    <input class="datum-invoer" id="dag-datum-kiezer" type="date" name="datum" value="{{ $dag['datum'] }}" aria-label="Kies jaar, maand en dag" onchange="this.form.submit()">
     <a href="{{ route('afspraken.overzicht', array_filter(['datum' => $dag['volgende'], 'status' => $statusFilter])) }}" aria-label="Volgende dag">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
     </a>
 </form>
 
 <script>
+    document.querySelectorAll('[data-datum-kiezer]').forEach((knop) => {
+        knop.addEventListener('click', () => {
+            const datumKiezer = document.getElementById(knop.dataset.datumKiezer);
+
+            if (typeof datumKiezer.showPicker === 'function') {
+                datumKiezer.showPicker();
+            } else {
+                datumKiezer.focus();
+                datumKiezer.click();
+            }
+        });
+    });
+
     document.querySelectorAll('[data-afspraak]').forEach((knop) => {
         knop.addEventListener('click', () => {
             const popup = document.getElementById(knop.dataset.afspraak);
