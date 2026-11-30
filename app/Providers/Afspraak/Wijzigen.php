@@ -140,13 +140,23 @@ class Wijzigen
             $startTijd = Carbon::parse($gegevens['datum'].' '.$gegevens['tijdstip']);
             $eindTijd = Carbon::parse($gegevens['datum'].' '.$gegevens['eind_tijd']);
 
-            $afspraak->fill([
+            $velden = [
                 'patient_id' => $gegevens['klant_id'],
                 'medewerker_id' => $gegevens['medewerker_id'],
                 'start_tijd' => $startTijd,
                 'eind_tijd' => $eindTijd,
                 'opmerking' => $gegevens['opmerking'] ?? null,
-            ])->save();
+            ];
+
+            $planningIsGewijzigd = ! $afspraak->start_tijd->equalTo($startTijd)
+                || $afspraak->eind_tijd === null
+                || ! $afspraak->eind_tijd->equalTo($eindTijd);
+
+            if ($planningIsGewijzigd) {
+                $velden['status'] = 'verzet';
+            }
+
+            $afspraak->fill($velden)->save();
 
             return redirect()
                 ->route('afspraken.overzicht', [
@@ -184,9 +194,6 @@ class Wijzigen
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     /**
      * @return array<string, mixed>
      */

@@ -74,7 +74,7 @@
 
     <section>
         <h1>{{ $isWijzigen ? 'Afspraak wijzigen' : 'Nieuwe afspraak toevoegen' }}</h1>
-        <p>{{ $isWijzigen ? 'Pas de afspraakgegevens aan. De status kan niet worden gewijzigd.' : 'Vul de gegevens in om een afspraak in te plannen.' }}</p>
+        <p>{{ $isWijzigen ? 'Pas de afspraakgegevens aan. Bij een wijziging van datum of tijd wordt de status automatisch op verzet gezet.' : 'Vul de gegevens in om een afspraak in te plannen.' }}</p>
 
         @php
             $errors = $errors ?? new \Illuminate\Support\ViewErrorBag();

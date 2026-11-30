@@ -316,7 +316,11 @@ class AfspraakOverzichtTest extends TestCase
             ->get(route('afspraken.overzicht', ['week' => '2026-W49']))
             ->assertOk()
             ->assertSee(route('afspraken.edit', 7), false)
-            ->assertSee('>Wijzigen</a>', false);
+            ->assertSeeInOrder([
+                '>Sluiten</button>',
+                '>Wijzigen</a>',
+                '>Verwijderen</button>',
+            ], false);
     }
 
     public function test_admin_can_update_appointment_fields_without_changing_its_status(): void
@@ -347,6 +351,58 @@ class AfspraakOverzichtTest extends TestCase
             'eind_tijd' => '2026-12-02 10:30:00',
             'status' => 'bevestigd',
             'opmerking' => 'Aangepaste afspraak',
+        ]);
+    }
+
+    public function test_changing_an_appointment_date_sets_its_status_to_rescheduled(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->put(route('afspraken.update', 7), [
+                'datum' => '2026-12-03',
+                'tijdstip' => '10:00',
+                'eind_tijd' => '10:30',
+                'medewerker_id' => 1,
+                'klant_id' => 2,
+            ])
+            ->assertRedirect(route('afspraken.overzicht', ['week' => '2026-W49']))
+            ->assertSessionHas('melding', 'Afspraak Gewijzigd');
+
+        $this->assertDatabaseHas('afspraken', [
+            'id' => 7,
+            'start_tijd' => '2026-12-03 10:00:00',
+            'eind_tijd' => '2026-12-03 10:30:00',
+            'status' => 'verzet',
+        ]);
+    }
+
+    public function test_changing_an_appointment_time_sets_its_status_to_rescheduled(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->put(route('afspraken.update', 7), [
+                'datum' => '2026-12-02',
+                'tijdstip' => '10:15',
+                'eind_tijd' => '10:45',
+                'medewerker_id' => 1,
+                'klant_id' => 2,
+            ])
+            ->assertRedirect(route('afspraken.overzicht', ['week' => '2026-W49']))
+            ->assertSessionHas('melding', 'Afspraak Gewijzigd');
+
+        $this->assertDatabaseHas('afspraken', [
+            'id' => 7,
+            'start_tijd' => '2026-12-02 10:15:00',
+            'eind_tijd' => '2026-12-02 10:45:00',
+            'status' => 'verzet',
         ]);
     }
 
