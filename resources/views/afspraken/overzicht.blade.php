@@ -207,13 +207,15 @@
                             <a class="toevoegen-knop" href="{{ route('afspraken.create') }}"><span aria-hidden="true">+</span> Toevoegen</a>
                         @endcan
                     @endif
-                    <label for="medewerker-week">Medewerker</label>
-                    <input id="medewerker-week" type="text" name="medewerker" list="medewerkers-week" value="{{ $medewerkerFilter }}" placeholder="Typ een medewerker" autocomplete="off" onchange="this.form.submit()">
-                    <datalist id="medewerkers-week">
-                        @foreach ($medewerkers as $medewerkerNaam)
-                            <option value="{{ $medewerkerNaam }}">
-                        @endforeach
-                    </datalist>
+                    @can('filter-appointment-by-employee')
+                        <label for="medewerker-week">Medewerker</label>
+                        <input id="medewerker-week" type="text" name="medewerker" list="medewerkers-week" value="{{ $medewerkerFilter }}" placeholder="Typ een medewerker" autocomplete="off" onchange="this.form.submit()">
+                        <datalist id="medewerkers-week">
+                            @foreach ($medewerkers as $medewerkerNaam)
+                                <option value="{{ $medewerkerNaam }}">
+                            @endforeach
+                        </datalist>
+                    @endcan
                     <label for="status-week">Status</label>
                     <select id="status-week" name="status" onchange="this.form.submit()">
                         <option value="">Alle statussen</option>
@@ -290,13 +292,15 @@
                             <a class="toevoegen-knop" href="{{ route('afspraken.create') }}"><span aria-hidden="true">+</span> Toevoegen</a>
                         @endcan
                     @endif
-                    <label for="medewerker-dag">Medewerker</label>
-                    <input id="medewerker-dag" type="text" name="medewerker" list="medewerkers-dag" value="{{ $medewerkerFilter }}" placeholder="Typ een medewerker" autocomplete="off" onchange="this.form.submit()">
-                    <datalist id="medewerkers-dag">
-                        @foreach ($medewerkers as $medewerkerNaam)
-                            <option value="{{ $medewerkerNaam }}">
-                        @endforeach
-                    </datalist>
+                    @can('filter-appointment-by-employee')
+                        <label for="medewerker-dag">Medewerker</label>
+                        <input id="medewerker-dag" type="text" name="medewerker" list="medewerkers-dag" value="{{ $medewerkerFilter }}" placeholder="Typ een medewerker" autocomplete="off" onchange="this.form.submit()">
+                        <datalist id="medewerkers-dag">
+                            @foreach ($medewerkers as $medewerkerNaam)
+                                <option value="{{ $medewerkerNaam }}">
+                            @endforeach
+                        </datalist>
+                    @endcan
                     <label for="status-dag">Status</label>
                     <select id="status-dag" name="status" onchange="this.form.submit()">
                         <option value="">Alle statussen</option>

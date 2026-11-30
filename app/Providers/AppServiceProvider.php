@@ -26,6 +26,12 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('view-appointment-overview', fn (User $user): bool => in_array(
             $user->role?->name,
+            [...self::OVERZICHT_ROLLEN, 'patient'],
+            true,
+        ));
+
+        Gate::define('filter-appointment-by-employee', fn (User $user): bool => in_array(
+            $user->role?->name,
             self::OVERZICHT_ROLLEN,
             true,
         ));

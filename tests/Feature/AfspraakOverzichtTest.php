@@ -1085,14 +1085,28 @@ class AfspraakOverzichtTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
-    public function test_patient_cannot_open_the_overview(): void
+    public function test_patient_sees_only_their_appointments_without_employee_filter_or_admin_actions(): void
     {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
         $this->seed();
+        $this->maakNederlandseAfspraakData();
         $patient = User::findOrFail(6);
 
         $this->actingAs($patient)
-            ->get(route('afspraken.overzicht'))
-            ->assertForbidden();
+            ->get(route('afspraken.overzicht', ['week' => '2026-W49', 'medewerker' => 'Pieter']))
+            ->assertOk()
+            ->assertViewHas('afspraken', fn (Collection $afspraken): bool => $afspraken->count() === 1
+                && $afspraken->first()['id'] === 6)
+            ->assertViewHas('medewerkerFilter', '')
+            ->assertSee('Jan Smit')
+            ->assertSee('Sluiten')
+            ->assertDontSee('Emma Mulder')
+            ->assertDontSee('id="medewerker-week"', false)
+            ->assertDontSee('id="medewerker-dag"', false)
+            ->assertDontSee('Toevoegen')
+            ->assertDontSee('Verwijderen')
+            ->assertDontSee('Wijzigen')
+            ->assertDontSee('Annuleren');
     }
 
     /**

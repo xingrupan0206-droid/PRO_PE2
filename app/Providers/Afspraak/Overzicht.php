@@ -3,6 +3,7 @@
 namespace App\Providers\Afspraak;
 
 use App\Models\Afspraak;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -70,6 +71,14 @@ class Overzicht
     {
         $statusFilter = $request->string('status')->toString();
         $medewerkerFilter = trim($request->string('medewerker')->toString());
+        $isPatient = false;
+        $userId = null;
+
+        if (($user = $request->user()) instanceof User && $user->role?->name === 'patient') {
+            $isPatient = true;
+            $userId = $user->getKey();
+            $medewerkerFilter = '';
+        }
 
         if (! \array_key_exists($statusFilter, Afspraak::STATUSSEN)) {
             $statusFilter = null;
@@ -126,6 +135,10 @@ class Overzicht
                 ->whereBetween('afspraken.start_tijd', [$week['maandag'], $week['zondag']])
                 ->orderBy('afspraken.start_tijd')
                 ->orderBy('afspraken.id');
+
+            if ($isPatient) {
+                $query->where('patienten.gebruiker_id', $userId);
+            }
 
             if ($statusFilter !== null) {
                 $query->where('afspraken.status', $statusFilter);
