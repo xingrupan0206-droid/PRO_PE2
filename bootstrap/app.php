@@ -1,6 +1,7 @@
 <?php
 
-use App\Providers\Afspraak\Read;
+use App\Providers\Afspraak\Overzicht;
+use App\Providers\Afspraak\Toevoegen;
 use Illuminate\Database\ConnectionException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -44,21 +45,30 @@ return Application::configure(basePath: dirname(__DIR__))
                 || str_contains($message, 'unable to open database file');
         };
 
-        $renderAfspraakFout = fn (): Response => response()->view('afspraken.overzicht', Read::foutData());
+        $afspraakRoutes = ['afspraken.overzicht', 'afspraken.create', 'afspraken.store'];
+        $isAfspraakRoute = fn (Request $request): bool => $request->routeIs(...$afspraakRoutes);
 
-        $exceptions->render(function (QueryException $exception, Request $request) use ($isDatabaseConnectionFailure, $renderAfspraakFout): Response|false {
-            if (! $request->routeIs('afspraken.overzicht') || ! $isDatabaseConnectionFailure($exception)) {
+        $renderAfspraakFout = function (Request $request): Response {
+            if ($request->routeIs('afspraken.create', 'afspraken.store')) {
+                return response()->view('afspraken.nieuw', Toevoegen::foutData());
+            }
+
+            return response()->view('afspraken.overzicht', Overzicht::foutData());
+        };
+
+        $exceptions->render(function (QueryException $exception, Request $request) use ($isDatabaseConnectionFailure, $isAfspraakRoute, $renderAfspraakFout): Response|false {
+            if (! $isAfspraakRoute($request) || ! $isDatabaseConnectionFailure($exception)) {
                 return false;
             }
 
-            return $renderAfspraakFout();
+            return $renderAfspraakFout($request);
         });
 
-        $exceptions->render(function (ConnectionException $exception, Request $request) use ($renderAfspraakFout): Response|false {
-            if (! $request->routeIs('afspraken.overzicht')) {
+        $exceptions->render(function (ConnectionException $exception, Request $request) use ($isAfspraakRoute, $renderAfspraakFout): Response|false {
+            if (! $isAfspraakRoute($request)) {
                 return false;
             }
 
-            return $renderAfspraakFout();
+            return $renderAfspraakFout($request);
         });
     })->create();

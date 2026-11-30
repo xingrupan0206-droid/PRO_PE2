@@ -29,5 +29,7 @@ class AppServiceProvider extends ServiceProvider
             self::OVERZICHT_ROLLEN,
             true,
         ));
+
+        Gate::define('add-appointment', fn (User $user): bool => $user->role?->name === 'admin');
     }
 }

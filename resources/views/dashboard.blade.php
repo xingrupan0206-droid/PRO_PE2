@@ -32,6 +32,9 @@
         @can('view-appointment-overview')
             <p><a href="{{ route('afspraken.overzicht') }}">Afsprakenoverzicht</a></p>
         @endcan
+        @can('add-appointment')
+            <p><a href="{{ route('afspraken.create') }}">Nieuwe afspraak toevoegen</a></p>
+        @endcan
     </section>
 </main>
 </body>
