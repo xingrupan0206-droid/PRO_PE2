@@ -29,6 +29,9 @@
     <section>
         <h1>Welkom, {{ auth()->user()->name }}</h1>
         <p>Je bent ingelogd als {{ auth()->user()->role?->name ?? 'gebruiker' }}.</p>
+        @if (auth()->user()->role?->name === 'admin')
+            <p><a href="{{ route('employees.index') }}">Medewerkers bekijken</a></p>
+        @endif
     </section>
 </main>
 </body>
