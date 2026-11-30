@@ -275,7 +275,6 @@ class AfspraakOverzichtTest extends TestCase
                 'medewerker_id' => 1,
                 'klant_id' => 3,
                 'status' => 'bevestigd',
-                'opmerking' => 'Controle, graag bellen bij aankomst.',
             ])
             ->assertRedirect(route('afspraken.create'))
             ->assertSessionHasErrors([
@@ -503,6 +502,7 @@ class AfspraakOverzichtTest extends TestCase
                 'medewerker_id' => 1,
                 'klant_id' => 3,
                 'status' => 'bevestigd',
+                'opmerking' => 'Controle, graag bellen bij aankomst.',
             ])
             ->assertRedirect(route('afspraken.overzicht', ['week' => '2026-W49']));
 
@@ -522,6 +522,47 @@ class AfspraakOverzichtTest extends TestCase
             ->assertSee('03-12-2026')
             ->assertSee('08:30')
             ->assertSee('Ahmed Yilmaz');
+    }
+
+    public function test_opmerking_cannot_exceed_database_column_length(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->from(route('afspraken.create'))
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-12-03',
+                'tijdstip' => '10:00',
+                'eind_tijd' => '10:30',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+                'status' => 'bevestigd',
+                'opmerking' => str_repeat('x', 256),
+            ])
+            ->assertRedirect(route('afspraken.create'))
+            ->assertSessionHasErrors(['opmerking']);
+
+        $this->assertDatabaseCount('afspraken', 7);
+    }
+
+    public function test_database_failure_when_loading_availability_returns_on_the_form_request(): void
+    {
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        config(['database.connections.unavailable' => $this->onbeschikbareVerbinding()]);
+        $this->app->instance(Toevoegen::class, (new Toevoegen)->opVerbinding('unavailable'));
+
+        $this->actingAs($admin)
+            ->getJson(route('afspraken.beschikbaarheid', ['datum' => '2026-12-02']))
+            ->assertServiceUnavailable()
+            ->assertJson([
+                'message' => 'De beschikbaarheid kon niet worden opgehaald. Probeer het later opnieuw.',
+            ]);
     }
 
     public function test_appointment_is_not_saved_when_database_is_unavailable(): void
@@ -553,7 +594,7 @@ class AfspraakOverzichtTest extends TestCase
             ]);
     }
 
-    public function test_database_failure_during_add_form_shows_message_instead_of_error_page(): void
+    public function test_database_failure_during_add_form_does_not_show_submission_error_before_posting(): void
     {
         $this->seed();
         $user = User::findOrFail(1);
@@ -570,7 +611,8 @@ class AfspraakOverzichtTest extends TestCase
             $this->withSession([$sessieSleutel => $user->getAuthIdentifier()])
                 ->get(route('afspraken.create'))
                 ->assertOk()
-                ->assertSee(Toevoegen::FOUTMELDING);
+                ->assertSee('Nieuwe afspraak toevoegen')
+                ->assertDontSee(Toevoegen::FOUTMELDING);
         } finally {
             config(['database.default' => $standaardVerbinding]);
         }
@@ -659,6 +701,7 @@ class AfspraakOverzichtTest extends TestCase
     private function maakNederlandseAfspraakData(): void
     {
         Schema::dropIfExists('afspraken');
+        Schema::dropIfExists('beschikbaarheid');
         Schema::dropIfExists('medewerkers');
         Schema::dropIfExists('patienten');
         Schema::dropIfExists('gebruikers');

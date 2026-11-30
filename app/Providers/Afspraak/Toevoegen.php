@@ -4,6 +4,7 @@ namespace App\Providers\Afspraak;
 
 use App\Models\Afspraak;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\LostConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,10 +32,10 @@ class Toevoegen
                 'foutmelding' => null,
                 'oud' => [],
             ]);
-        } catch (PDOException $exception) {
+        } catch (PDOException|LostConnectionException $exception) {
             report($exception);
 
-            return view('afspraken.nieuw', self::foutData());
+            return view('afspraken.nieuw', self::foutData(null));
         }
     }
 
@@ -109,7 +110,7 @@ class Toevoegen
                 ->values();
 
             return response()->json(['medewerkers' => $medewerkers]);
-        } catch (PDOException $exception) {
+        } catch (PDOException|LostConnectionException $exception) {
             report($exception);
 
             return response()->json([
@@ -230,7 +231,7 @@ class Toevoegen
             return redirect()->route('afspraken.overzicht', [
                 'week' => $startTijd->isoWeekYear().'-W'.str_pad((string) $startTijd->isoWeek(), 2, '0', STR_PAD_LEFT),
             ]);
-        } catch (PDOException $exception) {
+        } catch (PDOException|LostConnectionException $exception) {
             report($exception);
 
             return view('afspraken.nieuw', array_merge(self::foutData(), [
@@ -240,15 +241,15 @@ class Toevoegen
     }
 
     /**
-     * @return array{medewerkers: Collection<int|string, string>, klanten: Collection<int|string, string>, statussen: array<string, string>, foutmelding: string, oud: array<string, mixed>}
+     * @return array{medewerkers: Collection<int|string, string>, klanten: Collection<int|string, string>, statussen: array<string, string>, foutmelding: string|null, oud: array<string, mixed>}
      */
-    public static function foutData(): array
+    public static function foutData(?string $foutmelding = self::FOUTMELDING): array
     {
         return [
             'medewerkers' => collect(),
             'klanten' => collect(),
             'statussen' => Afspraak::STATUSSEN,
-            'foutmelding' => self::FOUTMELDING,
+            'foutmelding' => $foutmelding,
             'oud' => [],
         ];
     }

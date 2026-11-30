@@ -71,6 +71,10 @@
         <h1>Nieuwe afspraak toevoegen</h1>
         <p>Vul de gegevens in om een afspraak in te plannen.</p>
 
+        @php
+            $errors = $errors ?? new \Illuminate\Support\ViewErrorBag();
+        @endphp
+
         @if ($foutmelding ?? null)
             <p class="fout" role="alert">{{ $foutmelding }}</p>
         @endif
