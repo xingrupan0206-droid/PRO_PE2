@@ -686,7 +686,9 @@ class AfspraakOverzichtTest extends TestCase
     {
         $this->seed();
         $user = User::findOrFail(1);
-        $sessieSleutel = Auth::guard()->getName();
+        /** @var \Illuminate\Auth\SessionGuard $guard */
+        $guard = Auth::guard();
+        $sessieSleutel = $guard->getName();
         $standaardVerbinding = config('database.default');
 
         config([
@@ -730,7 +732,9 @@ class AfspraakOverzichtTest extends TestCase
     {
         $this->seed();
         $user = User::findOrFail(2);
-        $sessieSleutel = Auth::guard()->getName();
+        /** @var \Illuminate\Auth\SessionGuard $guard */
+        $guard = Auth::guard();
+        $sessieSleutel = $guard->getName();
         $standaardVerbinding = config('database.default');
 
         config([
