@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property-read int $id
+ * @property-read int $patient_id
+ * @property-read int $medewerker_id
  * @property-read Carbon $start_tijd
  * @property-read Carbon|null $eind_tijd
  * @property-read string $status

@@ -1,9 +1,13 @@
+@php
+    $isWijzigen = $isWijzigen ?? false;
+    $afspraakId = $afspraakId ?? null;
+@endphp
 <!DOCTYPE html>
 <html lang="nl">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Nieuwe afspraak | {{ config('app.name') }}</title>
+    <title>{{ $isWijzigen ? 'Afspraak wijzigen' : 'Nieuwe afspraak' }} | {{ config('app.name') }}</title>
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; background: #f1f5f9; color: #0f172a; font: 16px/1.5 system-ui, sans-serif; }
@@ -50,6 +54,7 @@
         .acties { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; }
         .primair { border-color: #0284c7; background: #0284c7; color: white; font-weight: 700; }
         .primair:hover { background: #0369a1; }
+        .status-lezen { background: #f8fafc; color: #475569; }
         @media (max-width: 600px) {
             form.nieuw-afspraak { grid-template-columns: 1fr; }
             .tijden-groep { grid-template-columns: 1fr; gap: 14px; padding: 12px; }
@@ -68,8 +73,8 @@
     <a class="terug" href="{{ route('afspraken.overzicht') }}">&larr; Terug naar afsprakenoverzicht</a>
 
     <section>
-        <h1>Nieuwe afspraak toevoegen</h1>
-        <p>Vul de gegevens in om een afspraak in te plannen.</p>
+        <h1>{{ $isWijzigen ? 'Afspraak wijzigen' : 'Nieuwe afspraak toevoegen' }}</h1>
+        <p>{{ $isWijzigen ? 'Pas de afspraakgegevens aan. De status kan niet worden gewijzigd.' : 'Vul de gegevens in om een afspraak in te plannen.' }}</p>
 
         @php
             $errors = $errors ?? new \Illuminate\Support\ViewErrorBag();
@@ -94,12 +99,15 @@
             $minimaleTijdVandaag = $nu->copy()->addMinutes($minutenTotVolgendeKwartier)->startOfMinute()->format('H:i');
         @endphp
 
-        <form class="nieuw-afspraak" method="POST" action="{{ route('afspraken.store') }}" data-beschikbaarheid-url="{{ route('afspraken.beschikbaarheid') }}" data-oude-medewerker="{{ old('medewerker_id', $oud['medewerker_id'] ?? '') }}">
+        <form class="nieuw-afspraak" method="POST" action="{{ $isWijzigen ? route('afspraken.update', $afspraakId) : route('afspraken.store') }}" data-beschikbaarheid-url="{{ route('afspraken.beschikbaarheid') }}" data-afspraak-id="{{ $afspraakId ?? '' }}" data-oude-medewerker="{{ old('medewerker_id', $oud['medewerker_id'] ?? '') }}">
             @csrf
+            @if ($isWijzigen)
+                @method('PUT')
+            @endif
 
             <div class="veld">
                 <label for="datum">Datum</label>
-                <input id="datum" type="date" name="datum" min="{{ $nu->toDateString() }}" data-vandaag="{{ $nu->toDateString() }}" data-minimale-tijd="{{ $minimaleTijdVandaag }}" data-tijdzone="{{ config('app.timezone') }}" value="{{ $datumWaarde }}" required>
+                <input id="datum" type="date" name="datum" @if (! $isWijzigen) min="{{ $nu->toDateString() }}" @endif data-vandaag="{{ $nu->toDateString() }}" data-minimale-tijd="{{ $minimaleTijdVandaag }}" data-tijdzone="{{ config('app.timezone') }}" value="{{ $datumWaarde }}" required>
                 @error('datum')<span class="veld-fout">{{ $message }}</span>@enderror
             </div>
 
@@ -153,12 +161,16 @@
 
             <div class="veld">
                 <label for="status">Status</label>
-                <select id="status" name="status" required>
-                    @foreach ($statussen as $waarde => $label)
-                        <option value="{{ $waarde }}" @selected(old('status', $oud['status'] ?? '') === $waarde)>{{ $label }}</option>
-                    @endforeach
-                </select>
-                @error('status')<span class="veld-fout">{{ $message }}</span>@enderror
+                @if ($isWijzigen)
+                    <input id="status" class="status-lezen" type="text" value="{{ $statussen[$oud['status']] ?? $oud['status'] ?? '' }}" readonly aria-readonly="true">
+                @else
+                    <select id="status" name="status" required>
+                        @foreach ($statussen as $waarde => $label)
+                            <option value="{{ $waarde }}" @selected(old('status', $oud['status'] ?? '') === $waarde)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    @error('status')<span class="veld-fout">{{ $message }}</span>@enderror
+                @endif
             </div>
 
             <div class="veld veld-vol">
@@ -168,7 +180,7 @@
             </div>
 
             <div class="acties veld-vol">
-                <button class="primair" type="submit">Afspraak toevoegen</button>
+                <button class="primair" type="submit">{{ $isWijzigen ? 'Wijzigingen opslaan' : 'Afspraak toevoegen' }}</button>
             </div>
         </form>
     </section>
@@ -230,6 +242,10 @@
     };
 
     const vroegsteTijd = () => {
+        if (afspraakFormulier.dataset.afspraakId) {
+            return 8 * 60;
+        }
+
         if (!datumVeld.value || datumVeld.value < datumVeld.dataset.vandaag) {
             return null;
         }
@@ -365,6 +381,9 @@
         try {
             const url = new URL(afspraakFormulier.dataset.beschikbaarheidUrl, window.location.href);
             url.searchParams.set('datum', aangevraagdeDatum);
+            if (afspraakFormulier.dataset.afspraakId) {
+                url.searchParams.set('afspraak_id', afspraakFormulier.dataset.afspraakId);
+            }
 
             const response = await fetch(url, {
                 headers: { Accept: 'application/json' },
@@ -374,7 +393,9 @@
 
             if (!response.ok) {
                 throw new Error(response.status === 422
-                    ? 'Kies een geldige datum vandaag of later.'
+                    ? (afspraakFormulier.dataset.afspraakId
+                        ? 'Kies een geldige datum.'
+                        : 'Kies een geldige datum vandaag of later.')
                     : antwoord.message || 'De beschikbaarheid kon niet worden opgehaald.');
             }
 

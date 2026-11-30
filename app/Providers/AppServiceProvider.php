@@ -31,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         Gate::define('add-appointment', fn (User $user): bool => $user->role?->name === 'admin');
+        Gate::define('edit-appointment', fn (User $user): bool => $user->role?->name === 'admin');
         Gate::define('delete-appointment', fn (User $user): bool => $user->role?->name === 'admin');
     }
 }

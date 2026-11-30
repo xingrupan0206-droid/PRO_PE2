@@ -43,8 +43,15 @@ class Toevoegen
 
     public function beschikbaarheid(Request $request): JsonResponse
     {
+        $datumRegels = ['required', 'date_format:Y-m-d'];
+
+        if (! $request->filled('afspraak_id')) {
+            $datumRegels[] = 'after_or_equal:today';
+        }
+
         $gegevens = $request->validate([
-            'datum' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'datum' => $datumRegels,
+            'afspraak_id' => ['nullable', 'integer', 'exists:afspraken,id'],
         ]);
         $datum = Carbon::parse($gegevens['datum']);
 
@@ -71,12 +78,18 @@ class Toevoegen
             $afsprakenPerMedewerker = collect();
 
             if ($medewerkerIds->isNotEmpty()) {
-                $afsprakenPerMedewerker = DB::connection($this->verbinding)
+                $afsprakenQuery = DB::connection($this->verbinding)
                     ->table('afspraken')
                     ->whereIn('medewerker_id', $medewerkerIds)
                     ->where('status', '!=', 'geannuleerd')
                     ->where('start_tijd', '<', $datum->copy()->endOfDay())
-                    ->where('eind_tijd', '>', $datum->copy()->startOfDay())
+                    ->where('eind_tijd', '>', $datum->copy()->startOfDay());
+
+                if (isset($gegevens['afspraak_id'])) {
+                    $afsprakenQuery->where('id', '!=', $gegevens['afspraak_id']);
+                }
+
+                $afsprakenPerMedewerker = $afsprakenQuery
                     ->orderBy('start_tijd')
                     ->get(['medewerker_id', 'start_tijd', 'eind_tijd'])
                     ->groupBy('medewerker_id');
@@ -288,6 +301,14 @@ class Toevoegen
                     $klant->achternaam,
                 ),
             ]);
+    }
+
+    /**
+     * @return Collection<int|string, string>
+     */
+    public function klantenVoorFormulier(): Collection
+    {
+        return $this->klanten();
     }
 
     private function volledigeNaam(?string $voornaam, ?string $tussenvoegsel, ?string $achternaam): string

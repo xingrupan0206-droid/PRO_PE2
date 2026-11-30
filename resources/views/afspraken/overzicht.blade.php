@@ -97,6 +97,8 @@
         .popup-acties { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; }
         .popup-acties form { margin: 0; }
         .popup-acties button { border-color: #0284c7; background: #0284c7; color: white; font-weight: 700; }
+        .popup-acties .wijzig-knop { display: inline-flex; align-items: center; padding: 9px 14px; border: 1px solid #0284c7; border-radius: 8px; background: #0284c7; color: white; font-weight: 700; text-decoration: none; }
+        .popup-acties .wijzig-knop:hover { border-color: #0369a1; background: #0369a1; }
         .popup-acties .verwijder-knop, .popup-acties .verwijder-bevestigd { border-color: #dc2626; background: #dc2626; color: white; font-weight: 700; }
         .popup-acties .annuleren { border-color: #cbd5e1; background: white; color: #0f172a; }
         .bevestiging-acties { justify-content: flex-end; }
@@ -363,12 +365,15 @@
             </dl>
 
             <div class="popup-acties">
-                @can('delete-appointment')
-                    <button class="verwijder-knop" type="button" data-bevestig-verwijderen="bevestig-verwijderen-{{ $afspraak['id'] }}">Verwijderen</button>
-                @endcan
                 <form method="dialog">
                     <button type="submit">Sluiten</button>
                 </form>
+                @can('edit-appointment')
+                    <a class="wijzig-knop" href="{{ route('afspraken.edit', $afspraak['id']) }}">Wijzigen</a>
+                @endcan
+                @can('delete-appointment')
+                    <button class="verwijder-knop" type="button" data-bevestig-verwijderen="bevestig-verwijderen-{{ $afspraak['id'] }}">Verwijderen</button>
+                @endcan
             </div>
         </div>
     </dialog>

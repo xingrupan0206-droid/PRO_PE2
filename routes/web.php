@@ -26,6 +26,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/afspraken', [AfspraakController::class, 'store'])->name('afspraken.store');
     });
 
+    Route::middleware('can:edit-appointment')->group(function () {
+        Route::get('/afspraken/{afspraak}/wijzigen', [AfspraakController::class, 'edit'])->name('afspraken.edit');
+        Route::put('/afspraken/{afspraak}', [AfspraakController::class, 'update'])->name('afspraken.update');
+    });
+
     Route::delete('/afspraken/{afspraak}', [AfspraakController::class, 'destroy'])
         ->middleware('can:delete-appointment')
         ->name('afspraken.destroy');

@@ -54,6 +54,7 @@ class AfspraakOverzichtTest extends TestCase
             ->assertSee('Pieter Jansen')
             ->assertSee('Fatima el Amrani')
             ->assertSee('Jan Smit')
+            ->assertDontSee('Wijzigen')
             ->assertSee('Medewerker')
             ->assertSee('afgerond');
     }
@@ -283,6 +284,138 @@ class AfspraakOverzichtTest extends TestCase
             ->assertSee('Patiënt')
             ->assertSee('Kies een patiënt')
             ->assertSee('bevestigd');
+    }
+
+    public function test_admin_can_open_the_edit_form_without_an_editable_status_field(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->get(route('afspraken.edit', 7))
+            ->assertOk()
+            ->assertViewIs('afspraken.nieuw')
+            ->assertSee('<h1>Afspraak wijzigen</h1>', false)
+            ->assertSee('data-afspraak-id="7"', false)
+            ->assertSee('id="status" class="status-lezen" type="text" value="bevestigd" readonly', false)
+            ->assertDontSee('name="status"', false)
+            ->assertSee('name="_method" value="PUT"', false)
+            ->assertSee('name="klant_id"', false)
+            ->assertSee('name="opmerking"', false);
+    }
+
+    public function test_admin_sees_the_edit_link_in_the_appointment_popup(): void
+    {
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->get(route('afspraken.overzicht', ['week' => '2026-W49']))
+            ->assertOk()
+            ->assertSee(route('afspraken.edit', 7), false)
+            ->assertSee('>Wijzigen</a>', false);
+    }
+
+    public function test_admin_can_update_appointment_fields_without_changing_its_status(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->put(route('afspraken.update', 7), [
+                'datum' => '2026-12-02',
+                'tijdstip' => '10:00',
+                'eind_tijd' => '10:30',
+                'medewerker_id' => 2,
+                'klant_id' => 3,
+                'opmerking' => 'Aangepaste afspraak',
+                'status' => 'geannuleerd',
+            ])
+            ->assertRedirect(route('afspraken.overzicht', ['week' => '2026-W49']))
+            ->assertSessionHas('melding', 'Afspraak Gewijzigd');
+
+        $this->assertDatabaseHas('afspraken', [
+            'id' => 7,
+            'patient_id' => 3,
+            'medewerker_id' => 2,
+            'start_tijd' => '2026-12-02 10:00:00',
+            'eind_tijd' => '2026-12-02 10:30:00',
+            'status' => 'bevestigd',
+            'opmerking' => 'Aangepaste afspraak',
+        ]);
+    }
+
+    public function test_edit_availability_does_not_count_the_appointment_being_edited_as_a_conflict(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)
+            ->getJson(route('afspraken.beschikbaarheid', [
+                'datum' => '2026-12-02',
+                'afspraak_id' => 7,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('medewerkers.2.afspraken', []);
+    }
+
+    public function test_update_rejects_an_overlap_with_another_appointment(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $admin = User::findOrFail(1);
+
+        DB::table('afspraken')->insert([
+            'patient_id' => 3,
+            'medewerker_id' => 1,
+            'start_tijd' => '2026-12-02 11:00:00',
+            'eind_tijd' => '2026-12-02 11:30:00',
+            'status' => 'bevestigd',
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('afspraken.edit', 7))
+            ->put(route('afspraken.update', 7), [
+                'datum' => '2026-12-02',
+                'tijdstip' => '10:45',
+                'eind_tijd' => '11:15',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+            ])
+            ->assertRedirect(route('afspraken.edit', 7))
+            ->assertSessionHasErrors([
+                'tijdstip' => 'Deze medewerker heeft al een afspraak op het gekozen tijdstip.',
+            ]);
+
+        $this->assertDatabaseHas('afspraken', [
+            'id' => 7,
+            'start_tijd' => '2026-12-02 10:00:00',
+            'eind_tijd' => '2026-12-02 10:30:00',
+            'status' => 'bevestigd',
+        ]);
+    }
+
+    public function test_employee_cannot_edit_or_update_an_appointment(): void
+    {
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $employee = User::findOrFail(2);
+
+        $this->actingAs($employee)
+            ->get(route('afspraken.edit', 7))
+            ->assertForbidden();
+
+        $this->actingAs($employee)
+            ->put(route('afspraken.update', 7), [])
+            ->assertForbidden();
     }
 
     public function test_date_availability_returns_only_working_employees_and_their_booked_times(): void

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Afspraak;
 use App\Providers\Afspraak\Overzicht;
 use App\Providers\Afspraak\Toevoegen;
 use App\Providers\Afspraak\Verwijderen;
+use App\Providers\Afspraak\Wijzigen;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +24,11 @@ class AfspraakController extends Controller
         return $toevoegen->formulier();
     }
 
+    public function edit(Afspraak $afspraak, Wijzigen $wijzigen, Toevoegen $toevoegen): View
+    {
+        return $wijzigen->formulier($afspraak, $toevoegen);
+    }
+
     public function availability(Request $request, Toevoegen $toevoegen): JsonResponse
     {
         return $toevoegen->beschikbaarheid($request);
@@ -30,6 +37,11 @@ class AfspraakController extends Controller
     public function store(Request $request, Toevoegen $toevoegen): View|RedirectResponse
     {
         return $toevoegen->verwerk($request);
+    }
+
+    public function update(Request $request, Afspraak $afspraak, Wijzigen $wijzigen): View|RedirectResponse
+    {
+        return $wijzigen->verwerk($request, $afspraak);
     }
 
     public function destroy(Request $request, string $afspraak, Verwijderen $verwijderen): RedirectResponse

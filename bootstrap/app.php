@@ -2,6 +2,7 @@
 
 use App\Providers\Afspraak\Overzicht;
 use App\Providers\Afspraak\Toevoegen;
+use App\Providers\Afspraak\Wijzigen;
 use Illuminate\Database\LostConnectionException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -52,7 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return false;
         };
 
-        $afspraakRoutes = ['afspraken.overzicht', 'afspraken.create', 'afspraken.beschikbaarheid', 'afspraken.store', 'afspraken.destroy'];
+        $afspraakRoutes = ['afspraken.overzicht', 'afspraken.create', 'afspraken.beschikbaarheid', 'afspraken.store', 'afspraken.edit', 'afspraken.update', 'afspraken.destroy'];
         $isAfspraakRoute = fn (Request $request): bool => $request->routeIs(...$afspraakRoutes);
 
         $renderAfspraakFout = function (Request $request): Response {
@@ -70,6 +71,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($request->routeIs('afspraken.create', 'afspraken.store')) {
                 return response()->view('afspraken.nieuw', Toevoegen::foutData());
+            }
+
+            if ($request->routeIs('afspraken.edit', 'afspraken.update')) {
+                return response()->view('afspraken.nieuw', Wijzigen::foutData($request->route('afspraak')));
             }
 
             if ($request->routeIs('afspraken.overzicht', 'afspraken.destroy')) {
