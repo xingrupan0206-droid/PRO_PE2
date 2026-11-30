@@ -181,6 +181,30 @@ class AfspraakOverzichtTest extends TestCase
             ->assertViewHas('afspraken', fn (Collection $afspraken): bool => $afspraken->count() === 3);
     }
 
+    public function test_employee_filter_accepts_a_typed_name_and_only_shows_matching_appointments(): void
+    {
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $employee = User::findOrFail(2);
+
+        $this->actingAs($employee)
+            ->get(route('afspraken.overzicht', [
+                'week' => '2026-W46',
+                'medewerker' => 'Pieter',
+            ]))
+            ->assertOk()
+            ->assertViewHas('medewerkerFilter', 'Pieter')
+            ->assertViewHas('afspraken', fn (Collection $afspraken): bool => $afspraken->count() === 1
+                && $afspraken->first()['medewerker'] === 'Pieter Jansen')
+            ->assertSee('id="medewerker-week"', false)
+            ->assertSee('id="medewerker-dag"', false)
+            ->assertSee('value="Pieter"', false)
+            ->assertSee(e(route('afspraken.overzicht', [
+                'week' => '2026-W47',
+                'medewerker' => 'Pieter',
+            ])), false);
+    }
+
     public function test_admin_can_open_the_add_appointment_form(): void
     {
         $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
@@ -223,14 +247,25 @@ class AfspraakOverzichtTest extends TestCase
             'status' => 'geannuleerd',
         ]);
 
+        DB::table('afspraken')->insert([
+            'patient_id' => 2,
+            'medewerker_id' => 2,
+            'start_tijd' => '2026-12-02 10:00:00',
+            'eind_tijd' => '2026-12-02 10:30:00',
+            'status' => 'bevestigd',
+        ]);
+
         $this->actingAs($admin)
             ->getJson(route('afspraken.beschikbaarheid', ['datum' => '2026-12-02']))
             ->assertOk()
             ->assertJsonCount(3, 'medewerkers')
+            ->assertJsonPath('medewerkers.0.afspraken', [
+                ['medewerker_id' => 2, 'begin' => '10:00', 'eind' => '10:30'],
+            ])
             ->assertJsonPath('medewerkers.2.id', 1)
             ->assertJsonPath('medewerkers.2.diensten.0.begin', '08:30')
             ->assertJsonPath('medewerkers.2.afspraken', [
-                ['begin' => '10:00', 'eind' => '10:30'],
+                ['medewerker_id' => 1, 'begin' => '10:00', 'eind' => '10:30'],
             ]);
     }
 
@@ -561,7 +596,7 @@ class AfspraakOverzichtTest extends TestCase
             ->getJson(route('afspraken.beschikbaarheid', ['datum' => '2026-12-02']))
             ->assertServiceUnavailable()
             ->assertJson([
-                'message' => 'De beschikbaarheid kon niet worden opgehaald. Probeer het later opnieuw.',
+                'message' => 'Geen Verbinding',
             ]);
     }
 

@@ -103,6 +103,7 @@ class Toevoegen
                             ->values(),
                         'afspraken' => $afspraken
                             ->map(fn (object $afspraak): array => [
+                                'medewerker_id' => (int) $afspraak->medewerker_id,
                                 'begin' => Carbon::parse($afspraak->start_tijd)->format('H:i'),
                                 'eind' => Carbon::parse($afspraak->eind_tijd)->format('H:i'),
                             ])

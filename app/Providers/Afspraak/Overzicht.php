@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use PDOException;
 
 class Overzicht
@@ -63,11 +64,12 @@ class Overzicht
     private ?string $verbinding = null;
 
     /**
-     * @return array{afspraken: Collection<int, array<string, string|null>>, foutmelding: string|null, statusFilter: string|null, statusLabels: array<string, string>, week: array<string, mixed>, afsprakenPerDag: Collection<string, Collection<int, array<string, string|null>>>, uren: Collection<int, string>, afsprakenPerDagUur: Collection<string, Collection<string, Collection<int, array<string, string|null>>>>, heeftBuitenWerktijd: bool, dag: array<string, mixed>, popupAfspraken: Collection<int, array<string, string|null>>}
+     * @return array{afspraken: Collection<int, array<string, string|null>>, foutmelding: string|null, statusFilter: string|null, medewerkerFilter: string|null, medewerkers: Collection<int|string, string>, statusLabels: array<string, string>, week: array<string, mixed>, afsprakenPerDag: Collection<string, Collection<int, array<string, string|null>>>, uren: Collection<int, string>, afsprakenPerDagUur: Collection<string, Collection<string, Collection<int, array<string, string|null>>>>, heeftBuitenWerktijd: bool, dag: array<string, mixed>, popupAfspraken: Collection<int, array<string, string|null>>}
      */
     public function overzicht(Request $request): array
     {
         $statusFilter = $request->string('status')->toString();
+        $medewerkerFilter = trim($request->string('medewerker')->toString());
 
         if (! \array_key_exists($statusFilter, Afspraak::STATUSSEN)) {
             $statusFilter = null;
@@ -83,6 +85,26 @@ class Overzicht
         $week = self::weekGegevens($weekSleutel);
 
         try {
+            $medewerkers = DB::connection($this->verbinding)
+                ->table('medewerkers')
+                ->join('gebruikers as medewerker_gebruikers', 'medewerkers.gebruiker_id', '=', 'medewerker_gebruikers.id')
+                ->select([
+                    'medewerkers.id',
+                    'medewerker_gebruikers.voornaam',
+                    'medewerker_gebruikers.tussenvoegsel',
+                    'medewerker_gebruikers.achternaam',
+                ])
+                ->orderBy('medewerker_gebruikers.achternaam')
+                ->orderBy('medewerker_gebruikers.voornaam')
+                ->get()
+                ->mapWithKeys(fn (object $medewerker): array => [
+                    (string) $medewerker->id => $this->volledigeNaam(
+                        $medewerker->voornaam,
+                        $medewerker->tussenvoegsel,
+                        $medewerker->achternaam,
+                    ),
+                ]);
+
             $query = Afspraak::on($this->verbinding)
                 ->join('medewerkers', 'afspraken.medewerker_id', '=', 'medewerkers.id')
                 ->join('gebruikers as medewerker_gebruikers', 'medewerkers.gebruiker_id', '=', 'medewerker_gebruikers.id')
@@ -109,6 +131,14 @@ class Overzicht
                 $query->where('afspraken.status', $statusFilter);
             }
 
+            if ($medewerkerFilter !== '') {
+                $medewerkerIds = $medewerkers
+                    ->filter(fn (string $naam): bool => mb_stripos($naam, $medewerkerFilter) !== false)
+                    ->keys();
+
+                $query->whereIn('afspraken.medewerker_id', $medewerkerIds);
+            }
+
             $uren = self::werktijdUren();
             /** @var \Illuminate\Database\Eloquent\Collection<int, Afspraak> $afspraakModellen */
             $afspraakModellen = $query->get();
@@ -120,6 +150,8 @@ class Overzicht
                 'afspraken' => $afspraken,
                 'foutmelding' => null,
                 'statusFilter' => $statusFilter,
+                'medewerkerFilter' => $medewerkerFilter,
+                'medewerkers' => $medewerkers,
                 'statusLabels' => Afspraak::STATUSSEN,
                 'week' => $week,
                 'afsprakenPerDag' => $afspraken->groupBy('dag'),
@@ -147,7 +179,7 @@ class Overzicht
     }
 
     /**
-     * @return array{afspraken: Collection<int, array<string, string|null>>, foutmelding: string, statusFilter: null, statusLabels: array<string, string>, week: array<string, mixed>, afsprakenPerDag: Collection<string, Collection<int, array<string, string|null>>>, uren: Collection<int, string>, afsprakenPerDagUur: Collection<string, Collection<string, Collection<int, array<string, string|null>>>>, heeftBuitenWerktijd: bool, dag: array<string, mixed>, popupAfspraken: Collection<int, array<string, string|null>>}
+     * @return array{afspraken: Collection<int, array<string, string|null>>, foutmelding: string, statusFilter: null, medewerkerFilter: null, medewerkers: Collection<int|string, string>, statusLabels: array<string, string>, week: array<string, mixed>, afsprakenPerDag: Collection<string, Collection<int, array<string, string|null>>>, uren: Collection<int, string>, afsprakenPerDagUur: Collection<string, Collection<string, Collection<int, array<string, string|null>>>>, heeftBuitenWerktijd: bool, dag: array<string, mixed>, popupAfspraken: Collection<int, array<string, string|null>>}
      */
     public static function foutData(): array
     {
@@ -158,6 +190,8 @@ class Overzicht
             'afspraken' => collect(),
             'foutmelding' => self::FOUTMELDING,
             'statusFilter' => null,
+            'medewerkerFilter' => null,
+            'medewerkers' => collect(),
             'statusLabels' => Afspraak::STATUSSEN,
             'week' => self::weekGegevens(null),
             'afsprakenPerDag' => collect(),

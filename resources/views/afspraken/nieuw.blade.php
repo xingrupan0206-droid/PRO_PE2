@@ -255,7 +255,9 @@
     };
 
     const botstMetAfspraak = (begin, eind, medewerker = gekozenMedewerker) => medewerker.afspraken.some((afspraak) => (
-        begin < tijdNaarMinuten(afspraak.eind) && eind > tijdNaarMinuten(afspraak.begin)
+        String(afspraak.medewerker_id) === String(medewerker.id)
+        && begin < tijdNaarMinuten(afspraak.eind)
+        && eind > tijdNaarMinuten(afspraak.begin)
     ));
 
     const dienstPast = (begin, eind, medewerker = gekozenMedewerker) => medewerker.diensten.some((dienst) => (

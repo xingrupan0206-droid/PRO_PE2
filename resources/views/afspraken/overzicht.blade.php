@@ -31,8 +31,11 @@
         .datum-invoer { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; }
         .filter { display: flex; align-items: center; gap: 8px; }
         .filter label { font-size: .85rem; font-weight: 700; color: #334155; }
-        .filter select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; font: inherit; }
-        .toevoegen-knop { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; padding: 7px 12px; border: 1px solid #0369a1; border-radius: 8px; background: #0369a1; color: white; font-size: .9rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .filter select, .filter input { min-width: 150px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; font: inherit; }
+        .filter input[list], .dag-datum-filter input[list] { appearance: none !important; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, #64748b 50%), linear-gradient(135deg, #64748b 50%, transparent 50%); background-position: calc(100% - 12px) 50%, calc(100% - 7px) 50%; background-repeat: no-repeat; background-size: 5px 5px; }
+        .filter input[list]::-webkit-list-button, .dag-datum-filter input[list]::-webkit-list-button,
+        .filter input[list]::-webkit-calendar-picker-indicator, .dag-datum-filter input[list]::-webkit-calendar-picker-indicator { display: none !important; }
+        .toevoegen-knop { order: 1; display: inline-flex; min-height: 38px; align-items: center; justify-content: center; margin-left: auto; padding: 7px 12px; border: 1px solid #0369a1; border-radius: 8px; background: #0369a1; color: white; font-size: .9rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
         .toevoegen-knop:hover { border-color: #075985; background: #075985; color: white; }
         .toevoegen-knop:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
         .fout { margin: 0 0 20px; padding: 14px 16px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #991b1b; }
@@ -77,7 +80,7 @@
         .dag-leeg { padding: 10px 6px; color: #64748b; font-size: .9rem; }
         .dag-datum-filter { display: flex; align-items: center; gap: 8px; }
         .dag-datum-filter label { color: #334155; font-size: .85rem; font-weight: 700; }
-        .dag-datum-filter select { min-width: 0; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; font: inherit; }
+        .dag-datum-filter select, .dag-datum-filter input[type="text"] { min-width: 0; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; font: inherit; }
         .dag-navigatie { display: none; }
 
         .popup { width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; padding: 0; border: 0; border-radius: 14px; background: white; color: #0f172a; box-shadow: 0 24px 60px rgba(15, 23, 42, .25); }
@@ -108,7 +111,7 @@
             .dag-navigatie svg { width: 21px; height: 21px; }
             .datum-keuze { width: 52px; height: 46px; border: 1px solid #cbd5e1; background: white; }
             .dag-datum-filter { width: 100%; }
-            .dag-datum-filter select { flex: 1; }
+            .dag-datum-filter select, .dag-datum-filter input[type="text"] { flex: 1; }
         }
         @media (max-width: 700px) {
             header { padding: 12px 16px; }
@@ -162,13 +165,16 @@
                     <h2>{{ $week['label'] }}</h2>
                     <span class="periode">{{ $week['periode'] }}</span>
                     <nav class="navigatie" aria-label="Week navigatie">
-                        <a href="{{ route('afspraken.overzicht', array_filter(['week' => $week['vorige'], 'status' => $statusFilter])) }}" aria-label="Vorige week">&larr; Vorige</a>
-                        <a class="{{ $week['sleutel'] === $week['huidige'] ? 'huidige-week' : '' }}" href="{{ route('afspraken.overzicht', array_filter(['status' => $statusFilter])) }}">Deze week</a>
-                        <a href="{{ route('afspraken.overzicht', array_filter(['week' => $week['volgende'], 'status' => $statusFilter])) }}" aria-label="Volgende week">Volgende &rarr;</a>
+                        <a href="{{ route('afspraken.overzicht', array_filter(['week' => $week['vorige'], 'status' => $statusFilter, 'medewerker' => $medewerkerFilter])) }}" aria-label="Vorige week">&larr; Vorige</a>
+                        <a class="{{ $week['sleutel'] === $week['huidige'] ? 'huidige-week' : '' }}" href="{{ route('afspraken.overzicht', array_filter(['status' => $statusFilter, 'medewerker' => $medewerkerFilter])) }}">Deze week</a>
+                        <a href="{{ route('afspraken.overzicht', array_filter(['week' => $week['volgende'], 'status' => $statusFilter, 'medewerker' => $medewerkerFilter])) }}" aria-label="Volgende week">Volgende &rarr;</a>
                     </nav>
                     <form class="desktop-datum-kiezer" method="GET" action="{{ route('afspraken.overzicht') }}">
                         @if ($statusFilter)
                             <input type="hidden" name="status" value="{{ $statusFilter }}">
+                        @endif
+                        @if ($medewerkerFilter !== null && $medewerkerFilter !== '')
+                            <input type="hidden" name="medewerker" value="{{ $medewerkerFilter }}">
                         @endif
                         <button class="datum-knop" type="button" data-datum-kiezer="desktop-datum-kiezer" aria-label="Kies een datum">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
@@ -184,6 +190,13 @@
                             <a class="toevoegen-knop" href="{{ route('afspraken.create') }}"><span aria-hidden="true">+</span> Toevoegen</a>
                         @endcan
                     @endif
+                    <label for="medewerker-week">Medewerker</label>
+                    <input id="medewerker-week" type="text" name="medewerker" list="medewerkers-week" value="{{ $medewerkerFilter }}" placeholder="Typ een medewerker" autocomplete="off" onchange="this.form.submit()">
+                    <datalist id="medewerkers-week">
+                        @foreach ($medewerkers as $medewerkerNaam)
+                            <option value="{{ $medewerkerNaam }}">
+                        @endforeach
+                    </datalist>
                     <label for="status-week">Status</label>
                     <select id="status-week" name="status" onchange="this.form.submit()">
                         <option value="">Alle statussen</option>
@@ -197,13 +210,23 @@
 
             @php
                 $weekRijen = $heeftBuitenWerktijd ? $uren->concat(['buiten']) : $uren;
+                $rijhoogtes = $weekRijen->map(function (string $uur) use ($afsprakenPerDagUur): int {
+                    $maxAantalAfspraken = $afsprakenPerDagUur
+                        ->map(fn ($perDag): int => $perDag->get($uur, collect())->count())
+                        ->max() ?? 0;
+
+                    return max(74, $maxAantalAfspraken * 76 + 8);
+                });
+                $gridTemplateRows = '58px '.$rijhoogtes
+                    ->map(fn (int $hoogte): string => $hoogte.'px')
+                    ->implode(' ');
             @endphp
 
             <p class="scroll-hint">Veeg horizontaal om alle dagen van de week te bekijken.</p>
 
             <div class="agenda-scroll">
             <div class="agenda">
-                <aside class="tijd-kolom" aria-label="Tijd" style="grid-template-rows: 58px repeat({{ $weekRijen->count() }}, 74px);">
+                <aside class="tijd-kolom" aria-label="Tijd" style="grid-template-rows: {{ $gridTemplateRows }};">
                     <div class="dag-kop"><span class="dag-naam">Tijd</span></div>
                     @foreach ($weekRijen as $uur)
                         <div class="uur-label">{{ $uur === 'buiten' ? 'Buiten' : $uur }}</div>
@@ -214,7 +237,7 @@
                     @php
                         $afsprakenOpDag = $afsprakenPerDagUur->get($weekDag['datum'], collect());
                     @endphp
-                    <div class="dag-kolom {{ $weekDag['datum'] === $week['vandaag'] ? 'vandaag' : '' }}" style="grid-template-rows: 58px repeat({{ $weekRijen->count() }}, 74px);">
+                    <div class="dag-kolom {{ $weekDag['datum'] === $week['vandaag'] ? 'vandaag' : '' }}" style="grid-template-rows: {{ $gridTemplateRows }};">
                         <div class="dag-kop">
                             <span class="dag-naam">{{ $weekDag['naam'] }}</span>
                             <span class="dag-datum">{{ $weekDag['dag'] }} {{ $weekDag['maand'] }}</span>
@@ -250,6 +273,13 @@
                             <a class="toevoegen-knop" href="{{ route('afspraken.create') }}"><span aria-hidden="true">+</span> Toevoegen</a>
                         @endcan
                     @endif
+                    <label for="medewerker-dag">Medewerker</label>
+                    <input id="medewerker-dag" type="text" name="medewerker" list="medewerkers-dag" value="{{ $medewerkerFilter }}" placeholder="Typ een medewerker" autocomplete="off" onchange="this.form.submit()">
+                    <datalist id="medewerkers-dag">
+                        @foreach ($medewerkers as $medewerkerNaam)
+                            <option value="{{ $medewerkerNaam }}">
+                        @endforeach
+                    </datalist>
                     <label for="status-dag">Status</label>
                     <select id="status-dag" name="status" onchange="this.form.submit()">
                         <option value="">Alle statussen</option>
@@ -332,14 +362,17 @@
     @if ($statusFilter)
         <input type="hidden" name="status" value="{{ $statusFilter }}">
     @endif
-    <a href="{{ route('afspraken.overzicht', array_filter(['datum' => $dag['vorige'], 'status' => $statusFilter])) }}" aria-label="Vorige dag">
+    @if ($medewerkerFilter !== null && $medewerkerFilter !== '')
+        <input type="hidden" name="medewerker" value="{{ $medewerkerFilter }}">
+    @endif
+    <a href="{{ route('afspraken.overzicht', array_filter(['datum' => $dag['vorige'], 'status' => $statusFilter, 'medewerker' => $medewerkerFilter])) }}" aria-label="Vorige dag">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
     </a>
     <button class="datum-keuze" type="button" data-datum-kiezer="dag-datum-kiezer" aria-label="Kies een datum">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
     </button>
     <input class="datum-invoer" id="dag-datum-kiezer" type="date" name="datum" value="{{ $dag['datum'] }}" aria-label="Kies jaar, maand en dag" onchange="this.form.submit()">
-    <a href="{{ route('afspraken.overzicht', array_filter(['datum' => $dag['volgende'], 'status' => $statusFilter])) }}" aria-label="Volgende dag">
+    <a href="{{ route('afspraken.overzicht', array_filter(['datum' => $dag['volgende'], 'status' => $statusFilter, 'medewerker' => $medewerkerFilter])) }}" aria-label="Volgende dag">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
     </a>
 </form>
