@@ -2,13 +2,12 @@
 
 use App\Providers\Afspraak\Overzicht;
 use App\Providers\Afspraak\Toevoegen;
-use Illuminate\Database\ConnectionException;
-use Illuminate\Database\QueryException;
+use Illuminate\Database\LostConnectionException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -25,47 +24,63 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $isDatabaseConnectionFailure = function (Throwable $exception): bool {
-            if ($exception instanceof ConnectionException) {
-                return true;
+            for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {
+                if ($cause instanceof LostConnectionException) {
+                    return true;
+                }
+
+                if ($cause instanceof PDOException) {
+                    $driverCode = (int) ($cause->errorInfo[1] ?? $cause->getCode());
+
+                    if (in_array($driverCode, [1044, 1045, 1049, 2002, 2003, 2005, 2006], true)) {
+                        return true;
+                    }
+                }
+
+                $message = strtolower($cause->getMessage());
+
+                if (str_contains($message, 'could not find driver')
+                    || str_contains($message, 'unable to open database file')
+                    || str_contains($message, 'connection refused')
+                    || str_contains($message, 'actively refused')
+                    || str_contains($message, 'connection timed out')
+                    || str_contains($message, 'server has gone away')) {
+                    return true;
+                }
             }
 
-            if (! $exception instanceof QueryException) {
-                return false;
-            }
-
-            $driverCode = (int) ($exception->errorInfo[1] ?? 0);
-
-            if (in_array($driverCode, [1044, 1045, 1049, 2002, 2003, 2005, 2006], true)) {
-                return true;
-            }
-
-            $message = strtolower($exception->getMessage());
-
-            return str_contains($message, 'could not find driver')
-                || str_contains($message, 'unable to open database file');
+            return false;
         };
 
-        $afspraakRoutes = ['afspraken.overzicht', 'afspraken.create', 'afspraken.store'];
+        $afspraakRoutes = ['afspraken.overzicht', 'afspraken.create', 'afspraken.beschikbaarheid', 'afspraken.store'];
         $isAfspraakRoute = fn (Request $request): bool => $request->routeIs(...$afspraakRoutes);
 
         $renderAfspraakFout = function (Request $request): Response {
+            if ($request->routeIs('afspraken.beschikbaarheid')) {
+                return response()->json([
+                    'message' => Toevoegen::VERBINDINGSMELDING,
+                ], 503);
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => Toevoegen::FOUTMELDING,
+                ], 503);
+            }
+
             if ($request->routeIs('afspraken.create', 'afspraken.store')) {
                 return response()->view('afspraken.nieuw', Toevoegen::foutData());
             }
 
-            return response()->view('afspraken.overzicht', Overzicht::foutData());
-        };
-
-        $exceptions->render(function (QueryException $exception, Request $request) use ($isDatabaseConnectionFailure, $isAfspraakRoute, $renderAfspraakFout): Response|false {
-            if (! $isAfspraakRoute($request) || ! $isDatabaseConnectionFailure($exception)) {
-                return false;
+            if ($request->routeIs('afspraken.overzicht')) {
+                return response()->view('afspraken.overzicht', Overzicht::foutData());
             }
 
-            return $renderAfspraakFout($request);
-        });
+            return response(Toevoegen::FOUTMELDING, 503);
+        };
 
-        $exceptions->render(function (ConnectionException $exception, Request $request) use ($isAfspraakRoute, $renderAfspraakFout): Response|false {
-            if (! $isAfspraakRoute($request)) {
+        $exceptions->render(function (Throwable $exception, Request $request) use ($isDatabaseConnectionFailure, $isAfspraakRoute, $renderAfspraakFout): Response|false {
+            if (! $isAfspraakRoute($request) || ! $isDatabaseConnectionFailure($exception)) {
                 return false;
             }
 

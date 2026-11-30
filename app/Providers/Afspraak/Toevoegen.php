@@ -19,6 +19,8 @@ class Toevoegen
 {
     public const FOUTMELDING = 'De afspraak kon niet worden toegevoegd. Probeer het later opnieuw.';
 
+    public const VERBINDINGSMELDING = 'Geen Verbinding';
+
     private const STANDAARD_BEHANDELING_ID = 1;
 
     private ?string $verbinding = null;
@@ -114,7 +116,7 @@ class Toevoegen
             report($exception);
 
             return response()->json([
-                'message' => 'De beschikbaarheid kon niet worden opgehaald. Probeer het later opnieuw.',
+                'message' => self::VERBINDINGSMELDING,
             ], 503);
         }
     }
