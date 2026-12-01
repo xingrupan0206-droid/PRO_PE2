@@ -75,15 +75,15 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             if ($request->routeIs('afspraken.create', 'afspraken.store')) {
-                return response()->view('afspraken.nieuw', Toevoegen::foutData());
+                return response()->view('afspraken.nieuw', Toevoegen::foutData() + ['verbindingOnbeschikbaar' => true]);
             }
 
             if ($request->routeIs('afspraken.edit', 'afspraken.update')) {
-                return response()->view('afspraken.nieuw', Wijzigen::foutData($request->route('afspraak')));
+                return response()->view('afspraken.nieuw', Wijzigen::foutData($request->route('afspraak')) + ['verbindingOnbeschikbaar' => true]);
             }
 
             if ($request->routeIs('afspraken.overzicht', 'afspraken.cancel', 'afspraken.destroy')) {
-                return response()->view('afspraken.overzicht', Overzicht::foutData());
+                return response()->view('afspraken.overzicht', Overzicht::foutData() + ['verbindingOnbeschikbaar' => true]);
             }
 
             return response(Toevoegen::FOUTMELDING, 503);

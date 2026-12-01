@@ -162,7 +162,7 @@
 <body>
 <header>
     <strong>SmilePro</strong>
-    @include('partials.app-navigation')
+    @includeUnless($verbindingOnbeschikbaar ?? false, 'partials.app-navigation')
     <a class="dashboard-link" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
     <form method="POST" action="{{ route('logout') }}">
         @csrf
@@ -218,7 +218,7 @@
                             <a class="toevoegen-knop" href="{{ route('afspraken.create') }}"><span aria-hidden="true">+</span> Toevoegen</a>
                         @endcan
                     @endif
-                    @can('filter-appointment-by-employee')
+                    @if (! ($verbindingOnbeschikbaar ?? false) && Gate::allows('filter-appointment-by-employee'))
                         <label for="medewerker-week">Medewerker</label>
                         <input id="medewerker-week" type="text" name="medewerker" list="medewerkers-week" value="{{ $medewerkerFilter }}" placeholder="Typ een medewerker" autocomplete="off" onchange="this.form.submit()">
                         <datalist id="medewerkers-week">
@@ -226,7 +226,7 @@
                                 <option value="{{ $medewerkerNaam }}">
                             @endforeach
                         </datalist>
-                    @endcan
+                    @endif
                     <label for="status-week">Status</label>
                     <select id="status-week" name="status" onchange="this.form.submit()">
                         <option value="">Alle statussen</option>
@@ -303,7 +303,7 @@
                             <a class="toevoegen-knop" href="{{ route('afspraken.create') }}"><span aria-hidden="true">+</span> Toevoegen</a>
                         @endcan
                     @endif
-                    @can('filter-appointment-by-employee')
+                    @if (! ($verbindingOnbeschikbaar ?? false) && Gate::allows('filter-appointment-by-employee'))
                         <label for="medewerker-dag">Medewerker</label>
                         <input id="medewerker-dag" type="text" name="medewerker" list="medewerkers-dag" value="{{ $medewerkerFilter }}" placeholder="Typ een medewerker" autocomplete="off" onchange="this.form.submit()">
                         <datalist id="medewerkers-dag">
@@ -311,7 +311,7 @@
                                 <option value="{{ $medewerkerNaam }}">
                             @endforeach
                         </datalist>
-                    @endcan
+                    @endif
                     <label for="status-dag">Status</label>
                     <select id="status-dag" name="status" onchange="this.form.submit()">
                         <option value="">Alle statussen</option>
@@ -404,7 +404,7 @@
         </div>
     </dialog>
 
-    @can('delete-appointment')
+    @if (! ($verbindingOnbeschikbaar ?? false) && Gate::allows('delete-appointment'))
         <dialog class="popup" id="bevestig-verwijderen-{{ $afspraak['id'] }}" aria-labelledby="bevestig-verwijderen-titel-{{ $afspraak['id'] }}">
             <div class="popup-inhoud">
                 <div class="popup-kop">
@@ -434,9 +434,9 @@
                 </div>
             </div>
         </dialog>
-    @endcan
+    @endif
 
-    @can('cancel-appointment')
+    @if (! ($verbindingOnbeschikbaar ?? false) && Gate::allows('cancel-appointment'))
         <dialog class="popup" id="bevestig-annuleren-{{ $afspraak['id'] }}" aria-labelledby="bevestig-annuleren-titel-{{ $afspraak['id'] }}">
             <div class="popup-inhoud">
                 <div class="popup-kop">
@@ -466,7 +466,7 @@
                 </div>
             </div>
         </dialog>
-    @endcan
+    @endif
 @endforeach
 
 <form class="dag-navigatie" method="GET" action="{{ route('afspraken.overzicht') }}" aria-label="Datum kiezen">

@@ -74,7 +74,7 @@
 <body>
 <header>
     <strong>SmilePro</strong>
-    @include('partials.app-navigation')
+    @includeUnless($verbindingOnbeschikbaar ?? false, 'partials.app-navigation')
     <a class="dashboard-link" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
     <form method="POST" action="{{ route('logout') }}">
         @csrf
@@ -119,7 +119,7 @@
 
             <div class="veld">
                 <label for="datum">Datum</label>
-                <input id="datum" type="date" name="datum" @if (! $isWijzigen) min="{{ $nu->toDateString() }}" @endif data-vandaag="{{ $nu->toDateString() }}" data-minimale-tijd="{{ $minimaleTijdVandaag }}" data-tijdzone="{{ config('app.timezone') }}" value="{{ $datumWaarde }}" required>
+                <input id="datum" type="date" name="datum" @unless ($isWijzigen)min="{{ $nu->toDateString() }}" @endunless data-vandaag="{{ $nu->toDateString() }}" data-minimale-tijd="{{ $minimaleTijdVandaag }}" data-tijdzone="{{ config('app.timezone') }}" value="{{ $datumWaarde }}" required>
                 @error('datum')<span class="veld-fout">{{ $message }}</span>@enderror
             </div>
 
