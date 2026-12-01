@@ -72,6 +72,12 @@
     <section>
         <h1>Welkom, {{ auth()->user()->name }}</h1>
         <p>Je bent ingelogd als {{ auth()->user()->role?->name ?? 'gebruiker' }}.</p>
+        @if (auth()->user()->isStaff())
+            <div class="dashboard-acties" aria-label="Praktijkoverzichten">
+                <a class="dashboard-knop" href="{{ route('patients.index') }}">Patiënten bekijken</a>
+                <a class="dashboard-knop" href="{{ route('invoices.index') }}">Facturen bekijken</a>
+            </div>
+        @endif
     </section>
 
     <section>
