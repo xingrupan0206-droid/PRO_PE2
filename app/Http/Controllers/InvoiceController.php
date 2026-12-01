@@ -54,11 +54,14 @@ class InvoiceController extends Controller
                 ->orderByDesc('invoice_number')
                 ->paginate(15)
                 ->withQueryString();
+
+            $summary = $this->summary();
         } catch (QueryException $exception) {
             Log::error('Facturatieoverzicht kon niet worden geladen.', ['exception' => $exception]);
 
             return view('invoices.index', [
                 'invoices' => null,
+                'summary' => null,
                 'search' => $search,
                 'status' => $status,
                 'statusLabels' => self::STATUS_LABELS,
@@ -68,10 +71,43 @@ class InvoiceController extends Controller
 
         return view('invoices.index', [
             'invoices' => $invoices,
+            'summary' => $summary,
             'search' => $search,
             'status' => $status,
             'statusLabels' => self::STATUS_LABELS,
             'loadError' => null,
         ]);
+    }
+
+    /**
+     * Number of invoices and total amount for all invoices and per payment status.
+     *
+     * @return array<string, array{label: string, count: int, amount: float}>
+     */
+    private function summary(): array
+    {
+        $totalsPerStatus = Invoice::query()
+            ->selectRaw('status, COUNT(*) as invoice_count, SUM(total_amount) as amount')
+            ->groupBy('status')
+            ->get()
+            ->keyBy('status');
+
+        $summary = [
+            'all' => [
+                'label' => 'Totaal gefactureerd',
+                'count' => (int) $totalsPerStatus->sum('invoice_count'),
+                'amount' => (float) $totalsPerStatus->sum('amount'),
+            ],
+        ];
+
+        foreach (['outstanding', 'overdue', 'paid'] as $statusKey) {
+            $summary[$statusKey] = [
+                'label' => self::STATUS_LABELS[$statusKey],
+                'count' => (int) ($totalsPerStatus[$statusKey]->invoice_count ?? 0),
+                'amount' => (float) ($totalsPerStatus[$statusKey]->amount ?? 0),
+            ];
+        }
+
+        return $summary;
     }
 }
