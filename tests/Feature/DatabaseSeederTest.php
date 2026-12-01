@@ -212,11 +212,11 @@ class DatabaseSeederTest extends TestCase
 
         DB::table('afspraken')->insert([
             ['id' => 1, 'patient_id' => 1, 'medewerker_id' => 1, 'start_tijd' => '2026-11-30 13:30:00', 'eind_tijd' => '2026-11-30 14:00:00', 'status' => 'bevestigd', 'opmerking' => 'Controle van eigen gebit.'],
-            ['id' => 2, 'patient_id' => 1, 'medewerker_id' => 2, 'start_tijd' => '2026-11-30 15:00:00', 'eind_tijd' => '2026-11-30 15:30:00', 'status' => 'aangevraagd'],
-            ['id' => 3, 'patient_id' => 2, 'medewerker_id' => 1, 'start_tijd' => '2026-11-30 14:00:00', 'eind_tijd' => '2026-11-30 14:30:00', 'status' => 'bevestigd'],
-            ['id' => 4, 'patient_id' => 1, 'medewerker_id' => 1, 'start_tijd' => '2026-11-30 11:00:00', 'eind_tijd' => '2026-11-30 11:30:00', 'status' => 'afgerond'],
-            ['id' => 5, 'patient_id' => 1, 'medewerker_id' => 2, 'start_tijd' => '2026-12-01 09:00:00', 'eind_tijd' => '2026-12-01 09:30:00', 'status' => 'bevestigd'],
-            ['id' => 6, 'patient_id' => 1, 'medewerker_id' => 1, 'start_tijd' => '2026-11-30 16:00:00', 'eind_tijd' => '2026-11-30 16:30:00', 'status' => 'geannuleerd'],
+            ['id' => 2, 'patient_id' => 1, 'medewerker_id' => 2, 'start_tijd' => '2026-11-30 15:00:00', 'eind_tijd' => '2026-11-30 15:30:00', 'status' => 'aangevraagd', 'opmerking' => null],
+            ['id' => 3, 'patient_id' => 2, 'medewerker_id' => 1, 'start_tijd' => '2026-11-30 14:00:00', 'eind_tijd' => '2026-11-30 14:30:00', 'status' => 'bevestigd', 'opmerking' => null],
+            ['id' => 4, 'patient_id' => 1, 'medewerker_id' => 1, 'start_tijd' => '2026-11-30 11:00:00', 'eind_tijd' => '2026-11-30 11:30:00', 'status' => 'afgerond', 'opmerking' => null],
+            ['id' => 5, 'patient_id' => 1, 'medewerker_id' => 2, 'start_tijd' => '2026-12-01 09:00:00', 'eind_tijd' => '2026-12-01 09:30:00', 'status' => 'bevestigd', 'opmerking' => null],
+            ['id' => 6, 'patient_id' => 1, 'medewerker_id' => 1, 'start_tijd' => '2026-11-30 16:00:00', 'eind_tijd' => '2026-11-30 16:30:00', 'status' => 'geannuleerd', 'opmerking' => null],
         ]);
     }
 }

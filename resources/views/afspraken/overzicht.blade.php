@@ -514,7 +514,7 @@
 
     document.querySelectorAll('[data-bevestig-verwijderen]').forEach((knop) => {
         knop.addEventListener('click', () => {
-            const bevestiging = document.getElementById(knop.dataset.bevestigVerwijderen);
+            const bevestiging = document.getElementById(knop.getAttribute('data-bevestig-verwijderen'));
 
             if (bevestiging) {
                 bevestiging.showModal();
@@ -524,7 +524,7 @@
 
     document.querySelectorAll('[data-bevestig-annuleren]').forEach((knop) => {
         knop.addEventListener('click', () => {
-            const bevestiging = document.getElementById(knop.dataset.bevestigAnnuleren);
+            const bevestiging = document.getElementById(knop.getAttribute('data-bevestig-annuleren'));
 
             if (bevestiging) {
                 bevestiging.showModal();

@@ -75,7 +75,9 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             if ($request->routeIs('afspraken.create', 'afspraken.store')) {
-                return response()->view('afspraken.nieuw', Toevoegen::foutData() + ['verbindingOnbeschikbaar' => true]);
+                $melding = $request->routeIs('afspraken.store') ? Toevoegen::FOUTMELDING : null;
+
+                return response()->view('afspraken.nieuw', Toevoegen::foutData($melding) + ['verbindingOnbeschikbaar' => true]);
             }
 
             if ($request->routeIs('afspraken.edit', 'afspraken.update')) {
