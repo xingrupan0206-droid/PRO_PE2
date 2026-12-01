@@ -63,6 +63,9 @@
     <strong>SmilePro</strong>
     @include('partials.app-navigation')
     <a class="dashboard-link" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
+    @if (auth()->user()->employee)
+        <a class="dashboard-link" href="{{ route('agenda.index') }}">Mijn agenda</a>
+    @endif
     <form method="POST" action="{{ route('logout') }}">
         @csrf
         <button type="submit">Uitloggen</button>

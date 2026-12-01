@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AfspraakController;
+use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DashboardController;
@@ -52,6 +53,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
     Route::get('/medewerkers', [EmployeeController::class, 'index'])->name('employees.index');
+
+    Route::get('/agenda/{employeeId?}', [AgendaController::class, 'index'])
+        ->whereNumber('employeeId')
+        ->name('agenda.index');
 
     Route::middleware('role:admin,tandarts,mondhygienist,assistent')->group(function () {
         Route::get('/facturen', [InvoiceController::class, 'index'])->name('invoices.index');
