@@ -170,6 +170,7 @@
     </form>
 </header>
 <main>
+    @include('partials.flash-error')
     <section class="paneel">
         <div class="kop">
             <div>

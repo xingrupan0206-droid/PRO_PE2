@@ -42,4 +42,17 @@ class LogoutTest extends TestCase
     {
         $this->post(route('logout'))->assertRedirect(route('login'));
     }
+
+    public function test_unhappy_logout_database_error_message_is_visible_on_the_dashboard(): void
+    {
+        $user = User::factory()->create();
+        Schema::drop('audit_logs');
+
+        $this->actingAs($user)
+            ->from(route('dashboard'))
+            ->followingRedirects()
+            ->post(route('logout'))
+            ->assertOk()
+            ->assertSee('Uitloggen is niet gelukt door een databasefout. Probeer het opnieuw.');
+    }
 }

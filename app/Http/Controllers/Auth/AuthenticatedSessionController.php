@@ -22,6 +22,7 @@ class AuthenticatedSessionController extends Controller
     /**
      * Happy: correct e-mail and password logs the user in and sends them to the dashboard.
      * Unhappy: wrong e-mail or password shows "Het e-mailadres of wachtwoord is onjuist.".
+     * Unhappy: when the database cannot be reached the user stays on the login page with a clear message.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -34,7 +35,17 @@ class AuthenticatedSessionController extends Controller
             'password.required' => 'Vul je wachtwoord in.',
         ]);
 
-        if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
+        try {
+            $isAuthenticated = Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'));
+        } catch (QueryException $exception) {
+            Log::error('Inloggen kon niet worden gecontroleerd.', ['exception' => $exception]);
+
+            return back()
+                ->withInput($request->only('email'))
+                ->with('error', 'Inloggen is niet gelukt door een databasefout. Probeer het opnieuw.');
+        }
+
+        if (! $isAuthenticated) {
             throw ValidationException::withMessages([
                 'email' => 'Het e-mailadres of wachtwoord is onjuist.',
             ]);
