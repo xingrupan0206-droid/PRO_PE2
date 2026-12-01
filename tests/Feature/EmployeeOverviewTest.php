@@ -37,6 +37,10 @@ class EmployeeOverviewTest extends TestCase
         $response->assertForbidden()
             ->assertSee('Geen toegang (403)')
             ->assertDontSee('p.jansen@tandarts.nl');
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Medewerkers bekijken');
     }
 
     public function test_guest_is_redirected_to_login(): void

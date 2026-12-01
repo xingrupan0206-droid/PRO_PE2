@@ -15,6 +15,7 @@
         section { padding: 28px; border: 1px solid #e2e8f0; border-radius: 14px; background: white; }
         h1 { margin: 0 0 8px; font-size: 1.8rem; }
         p { margin: 0; color: #475569; }
+        .action { display: inline-block; margin-top: 20px; padding: 10px 16px; border-radius: 8px; background: #0369a1; color: white; font-weight: 700; text-decoration: none; }
     </style>
 </head>
 <body>
@@ -29,9 +30,7 @@
     <section>
         <h1>Welkom, {{ auth()->user()->name }}</h1>
         <p>Je bent ingelogd als {{ auth()->user()->role?->name ?? 'gebruiker' }}.</p>
-        @if (auth()->user()->role?->name === 'admin')
-            <p><a href="{{ route('employees.index') }}">Medewerkers bekijken</a></p>
-        @endif
+        <a class="action" href="{{ route('employees.index') }}">Medewerkers bekijken</a>
     </section>
 </main>
 </body>
