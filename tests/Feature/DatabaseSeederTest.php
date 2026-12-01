@@ -27,7 +27,7 @@ class DatabaseSeederTest extends TestCase
         ])->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($user);
-        $this->get(route('dashboard'))->assertOk()->assertSee('Sanne de Vries');
+        $this->get(route('dashboard'))->assertOk()->assertSee('Welkom, King Mohamed');
     }
 
     public function test_seeders_load_the_sql_sample_data_and_dashboard_views(): void
