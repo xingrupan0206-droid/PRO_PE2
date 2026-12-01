@@ -34,4 +34,18 @@ class ExampleTest extends TestCase
             ->assertSee('Pagina niet gevonden')
             ->assertSee('href="'.route('home').'">Terug naar de homepage', false);
     }
+
+    public function test_searching_for_an_unknown_page_shows_the_404_page(): void
+    {
+        $this->get(route('pages.search', ['pagina' => 'bestaat-niet']))
+            ->assertNotFound()
+            ->assertSee('Pagina niet gevonden')
+            ->assertSee('Terug naar de homepage');
+    }
+
+    public function test_searching_for_a_known_page_opens_the_right_section(): void
+    {
+        $this->get(route('pages.search', ['pagina' => 'openingstijden']))
+            ->assertRedirect(route('home').'#openingstijden');
+    }
 }
