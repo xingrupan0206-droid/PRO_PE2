@@ -32,6 +32,10 @@
         dl div + div { border-top: 1px solid #d8e3db; }
         dd { margin: 0; }
         .demo { margin-block: 1rem 2rem; color: #465b52; font-size: .9rem; }
+        .search { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-block: 1.5rem 2rem; }
+        .search label { display: grid; gap: .3rem; font-weight: 700; }
+        .search input { min-height: 2.9rem; padding: .6rem .8rem; border: 1px solid #9db5a8; border-radius: .55rem; font: inherit; }
+        .search button { min-height: 2.9rem; border: 0; border-radius: .55rem; background: #174a3d; color: #fff; padding: .6rem 1rem; font: inherit; font-weight: 700; cursor: pointer; }
         footer { border-top: 1px solid #d8e3db; }
         @media (max-width: 40rem) { .details { grid-template-columns: 1fr; } }
     </style>
@@ -78,6 +82,10 @@
             <p><a href="mailto:afspraken@smilepro.example?subject=Afspraak%20aanvragen">afspraken@smilepro.example</a></p>
         </section>
     </div>
+    <form class="search" method="GET" action="{{ route('pages.search') }}" role="search">
+        <label for="pagina">Zoek een pagina <input id="pagina" name="pagina" placeholder="Bijvoorbeeld openingstijden" required></label>
+        <button type="submit">Zoeken</button>
+    </form>
     <p class="demo">Voorbeeldgegevens. De openingstijden zijn ter illustratie en het e-mailadres ontvangt geen berichten.</p>
 </main>
 

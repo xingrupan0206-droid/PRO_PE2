@@ -1,9 +1,21 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+
+Route::get('/zoeken', function (Request $request) {
+    $page = mb_strtolower(trim((string) $request->query('pagina', '')));
+
+    return match ($page) {
+        'home', 'homepage' => redirect()->route('home'),
+        'openingstijden' => redirect(route('home').'#openingstijden'),
+        'contact' => redirect(route('home').'#contact'),
+        default => abort(404),
+    };
+})->name('pages.search');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
