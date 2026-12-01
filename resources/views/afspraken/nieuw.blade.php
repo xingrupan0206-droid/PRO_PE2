@@ -14,6 +14,12 @@
         header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px max(24px, calc((100% - 720px) / 2)); background: white; border-bottom: 1px solid #e2e8f0; }
         header strong { color: #0369a1; font-size: 1.2rem; }
         header form { margin: 0; }
+        .hoofd-navigatie { display: flex; flex: 1; align-items: center; justify-content: flex-start; gap: 8px; }
+        .hoofd-navigatie a { display: inline-flex; min-height: 40px; align-items: center; padding: 8px 12px; border-radius: 8px; font-weight: 700; text-decoration: none; }
+        .overzicht-link { color: #334155; }
+        .overzicht-link:hover, .overzicht-link[aria-current="page"] { background: #e0f2fe; color: #075985; }
+        .dashboard-link { display: inline-flex; min-height: 40px; align-items: center; padding: 8px 12px; border-radius: 8px; background: #0369a1; color: white; font-weight: 700; text-decoration: none; }
+        .dashboard-link:hover { background: #075985; color: white; }
         a { color: #0369a1; }
         button { padding: 10px 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; font: inherit; cursor: pointer; }
         main { max-width: 720px; margin: 48px auto; padding: 0 24px; }
@@ -56,6 +62,10 @@
         .primair:hover { background: #0369a1; }
         .status-lezen { background: #f8fafc; color: #475569; }
         @media (max-width: 600px) {
+            header { flex-wrap: wrap; padding: 12px 16px; }
+            .hoofd-navigatie { order: 3; flex-basis: 100%; justify-content: flex-start; }
+            .dashboard-link { order: 1; }
+            header form { order: 2; }
             form.nieuw-afspraak { grid-template-columns: 1fr; }
             .tijden-groep { grid-template-columns: 1fr; gap: 14px; padding: 12px; }
         }
@@ -64,6 +74,8 @@
 <body>
 <header>
     <strong>SmilePro</strong>
+    @include('partials.app-navigation')
+    <a class="dashboard-link" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
     <form method="POST" action="{{ route('logout') }}">
         @csrf
         <button type="submit">Uitloggen</button>

@@ -10,6 +10,12 @@
         header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px max(24px, calc((100% - 1040px) / 2)); background: white; border-bottom: 1px solid #e2e8f0; }
         header strong { color: #0369a1; font-size: 1.2rem; }
         header form { margin: 0; }
+        .hoofd-navigatie { display: flex; flex: 1; align-items: center; justify-content: flex-start; gap: 8px; }
+        .hoofd-navigatie a { display: inline-flex; min-height: 40px; align-items: center; padding: 8px 12px; border-radius: 8px; font-weight: 700; text-decoration: none; }
+        .dashboard-link { display: inline-flex; min-height: 40px; align-items: center; padding: 8px 12px; border-radius: 8px; background: #0369a1; color: white; font-weight: 700; text-decoration: none; }
+        .dashboard-link:hover, .dashboard-link[aria-current="page"] { background: #075985; }
+        .overzicht-link { color: #334155; }
+        .overzicht-link:hover, .overzicht-link[aria-current="page"] { background: #e0f2fe; color: #075985; }
         button { padding: 9px 14px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; font: inherit; cursor: pointer; }
         main { display: grid; max-width: 1040px; gap: 20px; margin: 48px auto; padding: 0 24px; }
         section { padding: 28px; border: 1px solid #e2e8f0; border-radius: 14px; background: white; }
@@ -42,6 +48,8 @@
         .afspraak-popup dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
         .afspraak-popup-acties { display: flex; justify-content: flex-end; margin-top: 22px; }
         @media (max-width: 560px) {
+            header { flex-wrap: wrap; padding: 12px 16px; }
+            .hoofd-navigatie { order: 3; flex-basis: 100%; justify-content: flex-start; }
             main { margin: 28px auto; }
             section { padding: 20px; }
             .afspraak-kaart { flex-wrap: wrap; }
@@ -52,6 +60,8 @@
 <body>
 <header>
     <strong>SmilePro</strong>
+    @include('partials.app-navigation')
+    <a class="dashboard-link" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
     <form method="POST" action="{{ route('logout') }}">
         @csrf
         <button type="submit">Uitloggen</button>
