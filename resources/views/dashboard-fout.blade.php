@@ -46,6 +46,7 @@
     </form>
 </header>
 <main>
+    @include('partials.flash-error')
     <section>
         <h1>Dashboard</h1>
         <h2>Aankomende afspraken</h2>

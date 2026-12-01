@@ -82,6 +82,7 @@
     </form>
 </header>
 <main>
+    @include('partials.flash-error')
     <a class="terug" href="{{ route('afspraken.overzicht') }}">&larr; Terug naar afsprakenoverzicht</a>
 
     <section>

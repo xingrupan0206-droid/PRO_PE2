@@ -72,6 +72,7 @@
     </form>
 </header>
 <main>
+    @include('partials.flash-error')
     <section>
         <h1>Welkom, {{ auth()->user()->name }}</h1>
         <p>Je bent ingelogd als {{ auth()->user()->role?->name ?? 'gebruiker' }}.</p>

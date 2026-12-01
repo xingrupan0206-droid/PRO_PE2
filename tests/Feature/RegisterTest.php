@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Database\Seeders\RoleAndUserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class RegisterTest extends TestCase
@@ -96,5 +97,19 @@ class RegisterTest extends TestCase
     public function test_logged_in_user_cannot_open_registration(): void
     {
         $this->actingAs(User::first())->get(route('register'))->assertRedirect();
+    }
+
+    public function test_unhappy_registration_shows_clear_message_when_the_database_fails(): void
+    {
+        Schema::rename('roles', 'roles_unavailable');
+
+        $this->from(route('register'))
+            ->followingRedirects()
+            ->post(route('register.store'), $this->validRegistration())
+            ->assertOk()
+            ->assertSee('Je account kon niet worden aangemaakt door een databasefout. Probeer het opnieuw.')
+            ->assertDontSee('Je account is succesvol aangemaakt.');
+
+        $this->assertDatabaseMissing(User::class, ['email' => 'nieuw@mail.nl']);
     }
 }

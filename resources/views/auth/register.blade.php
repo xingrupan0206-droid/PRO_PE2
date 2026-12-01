@@ -30,6 +30,11 @@
     <h1>Account aanmaken</h1>
     <p>Maak een account aan bij SmilePro.</p>
 
+
+    @if (session('error'))
+        <div class="alert" role="alert">{{ session('error') }}</div>
+    @endif
+
     @if ($errors->any())
         <div class="alert" role="alert">Je account is nog niet aangemaakt. Controleer de velden hieronder.</div>
     @endif

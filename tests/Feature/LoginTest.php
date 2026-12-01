@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
@@ -67,5 +68,21 @@ class LoginTest extends TestCase
             ->from(route('login'))
             ->post(route('login.store'), ['email' => 'fout@smilepro.nl', 'password' => 'fout'])
             ->assertSee('Het e-mailadres of wachtwoord is onjuist.');
+    }
+
+    public function test_unhappy_login_shows_clear_message_when_the_database_fails(): void
+    {
+        Schema::rename('users', 'users_unavailable');
+
+        $this->from(route('login'))
+            ->followingRedirects()
+            ->post(route('login.store'), [
+                'email' => 'zyon@smilepro.nl',
+                'password' => 'password',
+            ])
+            ->assertOk()
+            ->assertSee('Inloggen is niet gelukt door een databasefout. Probeer het opnieuw.');
+
+        $this->assertGuest();
     }
 }

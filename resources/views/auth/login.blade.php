@@ -18,6 +18,7 @@
         button:hover { background: #075985; }
         .error { margin-top: 6px; color: #b91c1c; font-size: .9rem; }
         .alert { margin-bottom: 20px; padding: 12px 16px; border-radius: 10px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; }
+        .alert-error { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
         .switch { margin: 20px 0 0; text-align: center; }
         .switch a { color: #0369a1; font-weight: 600; }
     </style>
@@ -29,6 +30,10 @@
 
     @if (session('status'))
         <div class="alert" role="status">{{ session('status') }}</div>
+    @endif
+
+    @if (session('error'))
+        <div class="alert alert-error" role="alert">{{ session('error') }}</div>
     @endif
 
     <form method="POST" action="{{ route('login.store') }}">
