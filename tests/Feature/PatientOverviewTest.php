@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class PatientOverviewTest extends TestCase
@@ -78,6 +79,19 @@ class PatientOverviewTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('patients.index'))
             ->assertForbidden();
+    }
+
+    public function test_unhappy_database_error_shows_clear_message_instead_of_overview(): void
+    {
+        $staffMember = $this->userWithEmail('m.visser@tandarts.nl');
+
+        Schema::rename('patients', 'patients_unavailable');
+
+        $this->actingAs($staffMember)
+            ->get(route('patients.index'))
+            ->assertOk()
+            ->assertSee('Het patiëntenoverzicht kan niet worden geladen. Probeer het later opnieuw.')
+            ->assertDontSee('Geboortedatum');
     }
 
     public function test_guest_is_sent_to_login(): void
