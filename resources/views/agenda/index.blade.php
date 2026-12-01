@@ -20,6 +20,7 @@
         .appointments li + li { border-top: 1px solid #e2e8f0; }
         .empty { margin: .5rem 0 0; color: #475569; }
         .error { color: #991b1b; }
+        .colleagues a { display: inline-block; margin: .5rem .5rem 0 0; padding: .5rem .8rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; text-decoration: none; }
     </style>
 </head>
 <body>
@@ -51,6 +52,15 @@
             {{ $mode === 'week' ? 'Volgende week' : 'Volgende dag' }}
         </a>
     </nav>
+
+    @if ($colleagues->isNotEmpty())
+        <section class="colleagues" aria-labelledby="colleagues-title">
+            <h2 id="colleagues-title">Agenda van een collega</h2>
+            @foreach ($colleagues as $colleague)
+                <a href="{{ route('agenda.index', ['employeeId' => $colleague->id]) }}">{{ $colleague->user->name }}</a>
+            @endforeach
+        </section>
+    @endif
 
     @foreach ($days as $day)
         <section>

@@ -59,6 +59,10 @@ class EmployeeAgendaTest extends TestCase
 
         $response->assertForbidden()
             ->assertDontSee('Daan Meijer');
+
+        $this->get(route('agenda.index'))
+            ->assertOk()
+            ->assertSee(route('agenda.index', ['employeeId' => $colleague->id]));
     }
 
     public function test_patient_cannot_open_the_agenda(): void
