@@ -4,6 +4,7 @@ use App\Http\Controllers\AfspraakController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PatientController;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +50,8 @@ Route::middleware('auth')->group(function () {
         ->name('afspraken.destroy');
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    Route::get('/medewerkers', [EmployeeController::class, 'index'])->name('employees.index');
 
     Route::middleware('role:admin,tandarts,mondhygienist,assistent')->group(function () {
         Route::get('/facturen', [InvoiceController::class, 'index'])->name('invoices.index');

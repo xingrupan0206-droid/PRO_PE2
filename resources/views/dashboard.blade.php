@@ -76,6 +76,9 @@
             <div class="dashboard-acties" aria-label="Praktijkoverzichten">
                 <a class="dashboard-knop" href="{{ route('patients.index') }}">Patiënten bekijken</a>
                 <a class="dashboard-knop" href="{{ route('invoices.index') }}">Facturen bekijken</a>
+                @if (auth()->user()->hasRole('admin'))
+                    <a class="dashboard-knop" href="{{ route('employees.index') }}">Medewerkers bekijken</a>
+                @endif
             </div>
         @endif
     </section>
