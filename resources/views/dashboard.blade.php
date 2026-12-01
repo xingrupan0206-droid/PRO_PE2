@@ -75,15 +75,13 @@
     <section>
         <h1>Welkom, {{ auth()->user()->name }}</h1>
         <p>Je bent ingelogd als {{ auth()->user()->role?->name ?? 'gebruiker' }}.</p>
-        @if (auth()->user()->isStaff())
-            <div class="dashboard-acties" aria-label="Praktijkoverzichten">
+        <div class="dashboard-acties" aria-label="Praktijkoverzichten">
+            @if (auth()->user()->isStaff())
                 <a class="dashboard-knop" href="{{ route('patients.index') }}">Patiënten bekijken</a>
                 <a class="dashboard-knop" href="{{ route('invoices.index') }}">Facturen bekijken</a>
-                @if (auth()->user()->hasRole('admin'))
-                    <a class="dashboard-knop" href="{{ route('employees.index') }}">Medewerkers bekijken</a>
-                @endif
-            </div>
-        @endif
+            @endif
+            <a class="dashboard-knop" href="{{ route('employees.index') }}">Medewerkers bekijken</a>
+        </div>
     </section>
 
     <section>
