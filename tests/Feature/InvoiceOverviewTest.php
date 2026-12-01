@@ -59,6 +59,19 @@ class InvoiceOverviewTest extends TestCase
             ->assertDontSee('F-2026-0003');
     }
 
+    public function test_happy_staff_member_sees_summary_of_amounts_per_payment_status(): void
+    {
+        $this->actingAs($this->staffMember())
+            ->get(route('invoices.index'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Totaal gefactureerd', '€ 207,50', '3 facturen',
+                'Openstaand', '€ 55,00', '1 factuur',
+                'Verlopen', '€ 0,00', '0 facturen',
+                'Betaald', '€ 152,50', '2 facturen',
+            ], false);
+    }
+
     public function test_search_without_results_shows_clear_message(): void
     {
         $this->actingAs($this->staffMember())
@@ -79,7 +92,8 @@ class InvoiceOverviewTest extends TestCase
             ->get(route('invoices.index'))
             ->assertOk()
             ->assertSee('Het facturatieoverzicht kan niet worden geladen. Probeer het later opnieuw.')
-            ->assertDontSee('Betaalstatus');
+            ->assertDontSee('Betaalstatus')
+            ->assertDontSee('Totaal gefactureerd');
     }
 
     public function test_unhappy_patient_has_no_access_to_invoice_overview(): void
