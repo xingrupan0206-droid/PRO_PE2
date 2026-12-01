@@ -24,21 +24,22 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $gebruikerKanAfsprakenBeheren = fn (User $user): bool => in_array(
+            $user->role?->name,
+            self::OVERZICHT_ROLLEN,
+            true,
+        );
+
         Gate::define('view-appointment-overview', fn (User $user): bool => in_array(
             $user->role?->name,
             [...self::OVERZICHT_ROLLEN, 'patient'],
             true,
         ));
 
-        Gate::define('filter-appointment-by-employee', fn (User $user): bool => in_array(
-            $user->role?->name,
-            self::OVERZICHT_ROLLEN,
-            true,
-        ));
-
-        Gate::define('add-appointment', fn (User $user): bool => $user->role?->name === 'admin');
-        Gate::define('edit-appointment', fn (User $user): bool => $user->role?->name === 'admin');
-        Gate::define('cancel-appointment', fn (User $user): bool => $user->role?->name === 'admin');
-        Gate::define('delete-appointment', fn (User $user): bool => $user->role?->name === 'admin');
+        Gate::define('filter-appointment-by-employee', $gebruikerKanAfsprakenBeheren);
+        Gate::define('add-appointment', $gebruikerKanAfsprakenBeheren);
+        Gate::define('edit-appointment', $gebruikerKanAfsprakenBeheren);
+        Gate::define('cancel-appointment', $gebruikerKanAfsprakenBeheren);
+        Gate::define('delete-appointment', $gebruikerKanAfsprakenBeheren);
     }
 }

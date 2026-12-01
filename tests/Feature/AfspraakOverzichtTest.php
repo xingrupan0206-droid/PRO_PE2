@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Providers\Afspraak\Overzicht;
 use App\Providers\Afspraak\Toevoegen;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -54,7 +55,9 @@ class AfspraakOverzichtTest extends TestCase
             ->assertSee('Pieter Jansen')
             ->assertSee('Fatima el Amrani')
             ->assertSee('Jan Smit')
-            ->assertDontSee('Wijzigen')
+            ->assertSee('Verwijderen')
+            ->assertSee('Wijzigen')
+            ->assertSee('Annuleren')
             ->assertSee('Medewerker')
             ->assertSee('afgerond');
     }
@@ -179,7 +182,7 @@ class AfspraakOverzichtTest extends TestCase
         $this->assertDatabaseMissing('afspraken', ['id' => 1]);
     }
 
-    public function test_non_admin_cannot_delete_appointment(): void
+    public function test_employee_can_delete_an_appointment(): void
     {
         $this->seed();
         $this->maakNederlandseAfspraakData();
@@ -187,9 +190,10 @@ class AfspraakOverzichtTest extends TestCase
 
         $this->actingAs($employee)
             ->delete(route('afspraken.destroy', 1))
-            ->assertForbidden();
+            ->assertRedirect(route('afspraken.overzicht'))
+            ->assertSessionHas('melding', 'Afspraak Verwijderd');
 
-        $this->assertDatabaseHas('afspraken', ['id' => 1]);
+        $this->assertDatabaseMissing('afspraken', ['id' => 1]);
     }
 
     public function test_deleting_an_appointment_that_is_already_gone_shows_not_found_message(): void
@@ -556,22 +560,40 @@ class AfspraakOverzichtTest extends TestCase
             ->assertSee('<p class="fout" role="alert">Afspraak niet gevonden</p>', false);
     }
 
-    public function test_employee_cannot_edit_or_update_an_appointment(): void
+    public function test_employee_can_edit_and_update_an_appointment_without_changing_its_patient(): void
     {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
         $this->seed();
         $this->maakNederlandseAfspraakData();
         $employee = User::findOrFail(2);
 
         $this->actingAs($employee)
             ->get(route('afspraken.edit', 7))
-            ->assertForbidden();
+            ->assertOk()
+            ->assertViewIs('afspraken.nieuw')
+            ->assertSee('<h1>Afspraak wijzigen</h1>', false);
 
         $this->actingAs($employee)
-            ->put(route('afspraken.update', 7), [])
-            ->assertForbidden();
+            ->put(route('afspraken.update', 7), [
+                'datum' => '2026-12-02',
+                'tijdstip' => '10:15',
+                'eind_tijd' => '10:45',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+            ])
+            ->assertRedirect(route('afspraken.overzicht', ['week' => '2026-W49']))
+            ->assertSessionHas('melding', 'Afspraak Gewijzigd');
+
+        $this->assertDatabaseHas('afspraken', [
+            'id' => 7,
+            'patient_id' => 2,
+            'start_tijd' => '2026-12-02 10:15:00',
+            'eind_tijd' => '2026-12-02 10:45:00',
+            'status' => 'verzet',
+        ]);
     }
 
-    public function test_employee_cannot_cancel_an_appointment(): void
+    public function test_employee_can_cancel_an_appointment(): void
     {
         $this->seed();
         $this->maakNederlandseAfspraakData();
@@ -579,11 +601,12 @@ class AfspraakOverzichtTest extends TestCase
 
         $this->actingAs($employee)
             ->patch(route('afspraken.cancel', 7))
-            ->assertForbidden();
+            ->assertRedirect(route('afspraken.overzicht'))
+            ->assertSessionHas('melding', 'Afspraak Geannuleerd');
 
         $this->assertDatabaseHas('afspraken', [
             'id' => 7,
-            'status' => 'bevestigd',
+            'status' => 'geannuleerd',
         ]);
     }
 
@@ -1011,7 +1034,7 @@ class AfspraakOverzichtTest extends TestCase
     {
         $this->seed();
         $user = User::findOrFail(1);
-        /** @var \Illuminate\Auth\SessionGuard $guard */
+        /** @var SessionGuard $guard */
         $guard = Auth::guard();
         $sessieSleutel = $guard->getName();
         $standaardVerbinding = config('database.default');
@@ -1033,31 +1056,93 @@ class AfspraakOverzichtTest extends TestCase
         }
     }
 
-    public function test_employee_cannot_open_the_add_appointment_form(): void
+    public function test_employee_can_open_the_add_appointment_form(): void
     {
         $this->seed();
+        $this->maakNederlandseAfspraakData();
         $employee = User::findOrFail(2);
 
         $this->actingAs($employee)
             ->get(route('afspraken.create'))
-            ->assertForbidden();
+            ->assertOk()
+            ->assertViewIs('afspraken.nieuw')
+            ->assertSee('Nieuwe afspraak toevoegen');
     }
 
-    public function test_employee_cannot_add_an_appointment(): void
+    public function test_employee_can_add_an_appointment(): void
     {
+        $this->travelTo(Carbon::parse('2026-11-27 12:00:00'));
         $this->seed();
+        $this->maakNederlandseAfspraakData();
         $employee = User::findOrFail(2);
 
         $this->actingAs($employee)
-            ->post(route('afspraken.store'), ['datum' => '2026-12-05'])
+            ->post(route('afspraken.store'), [
+                'datum' => '2026-12-03',
+                'tijdstip' => '08:30',
+                'eind_tijd' => '09:00',
+                'medewerker_id' => 1,
+                'klant_id' => 3,
+                'status' => 'bevestigd',
+                'opmerking' => 'Controle door medewerker.',
+            ])
+            ->assertRedirect(route('afspraken.overzicht', ['week' => '2026-W49']));
+
+        $this->assertDatabaseHas('afspraken', [
+            'patient_id' => 3,
+            'medewerker_id' => 1,
+            'start_tijd' => '2026-12-03 08:30:00',
+            'eind_tijd' => '2026-12-03 09:00:00',
+            'status' => 'bevestigd',
+            'opmerking' => 'Controle door medewerker.',
+        ]);
+    }
+
+    public function test_patient_cannot_add_edit_cancel_or_delete_an_appointment(): void
+    {
+        $this->seed();
+        $this->maakNederlandseAfspraakData();
+        $patient = User::findOrFail(6);
+
+        $this->actingAs($patient)
+            ->get(route('afspraken.create'))
             ->assertForbidden();
+
+        $this->actingAs($patient)
+            ->getJson(route('afspraken.beschikbaarheid', ['datum' => '2026-12-02']))
+            ->assertForbidden();
+
+        $this->actingAs($patient)
+            ->post(route('afspraken.store'), [])
+            ->assertForbidden();
+
+        $this->actingAs($patient)
+            ->get(route('afspraken.edit', 7))
+            ->assertForbidden();
+
+        $this->actingAs($patient)
+            ->put(route('afspraken.update', 7), [])
+            ->assertForbidden();
+
+        $this->actingAs($patient)
+            ->patch(route('afspraken.cancel', 7))
+            ->assertForbidden();
+
+        $this->actingAs($patient)
+            ->delete(route('afspraken.destroy', 7))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('afspraken', [
+            'id' => 7,
+            'status' => 'bevestigd',
+        ]);
     }
 
     public function test_database_failure_during_authentication_shows_message_instead_of_error_page(): void
     {
         $this->seed();
         $user = User::findOrFail(2);
-        /** @var \Illuminate\Auth\SessionGuard $guard */
+        /** @var SessionGuard $guard */
         $guard = Auth::guard();
         $sessieSleutel = $guard->getName();
         $standaardVerbinding = config('database.default');
