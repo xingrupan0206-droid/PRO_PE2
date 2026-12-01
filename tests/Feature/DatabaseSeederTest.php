@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Providers\Dashboard\Afspraak;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -90,6 +91,64 @@ class DatabaseSeederTest extends TestCase
             ->assertSee('Alle afspraken')
             ->assertSee('Afspraak toevoegen')
             ->assertSee(route('afspraken.create'), false);
+    }
+
+    public function test_database_failure_shows_message_instead_of_dashboard_appointments(): void
+    {
+        $this->seed();
+        $admin = User::findOrFail(1);
+        Schema::dropIfExists('afspraken');
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(Afspraak::FOUTMELDING)
+            ->assertDontSee('data-dashboard-afspraak=', false);
+    }
+
+    public function test_database_connection_failure_while_loading_session_renders_dashboard_fallback(): void
+    {
+        $this->seed();
+        $admin = User::findOrFail(1);
+        $defaultConnection = config('database.default');
+        $sessionDriver = config('session.driver');
+
+        config([
+            'database.default' => 'unavailable',
+            'database.connections.unavailable' => [
+                'driver' => 'mysql',
+                'host' => '127.0.0.1',
+                'port' => 1,
+                'database' => 'Tandarts',
+                'username' => 'root',
+                'password' => '',
+                'charset' => 'utf8mb4',
+                'collation' => 'utf8mb4_unicode_ci',
+                'prefix' => '',
+                'strict' => true,
+                'engine' => null,
+            ],
+            'session.driver' => 'database',
+        ]);
+        DB::purge('unavailable');
+
+        try {
+            $this->actingAs($admin)
+                ->withCookie(config('session.cookie'), 'unavailable-session')
+                ->get(route('dashboard'))
+                ->assertServiceUnavailable()
+                ->assertViewIs('dashboard-fout')
+                ->assertSee(Afspraak::FOUTMELDING)
+                ->assertSee('Alle afspraken')
+                ->assertSee(route('afspraken.overzicht'), false)
+                ->assertSee(route('dashboard'), false);
+        } finally {
+            config([
+                'database.default' => $defaultConnection,
+                'session.driver' => $sessionDriver,
+            ]);
+            DB::purge('unavailable');
+        }
     }
 
     public function test_seeders_load_the_sql_sample_data_and_dashboard_views(): void

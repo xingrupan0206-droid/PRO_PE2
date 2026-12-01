@@ -32,6 +32,7 @@
         .afspraak-tijd { min-width: 105px; color: #0f172a; font-weight: 700; font-variant-numeric: tabular-nums; }
         .afspraak-status { padding: 4px 9px; border-radius: 999px; background: #e0f2fe; color: #075985; font-size: .8rem; font-weight: 700; }
         .geen-afspraken { padding: 16px; border-radius: 10px; background: #f8fafc; }
+        .fout { padding: 14px 16px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #991b1b; }
         .dashboard-acties { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
         .dashboard-knop { display: inline-flex; align-items: center; justify-content: center; padding: 10px 15px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; color: #0369a1; font-weight: 700; text-decoration: none; }
         .dashboard-knop:hover { border-color: #7dd3fc; background: #f0f9ff; }
@@ -82,52 +83,56 @@
         </div>
 
         <div class="afspraken-lijst">
-            @forelse ($appointmentsToday as $afspraak)
-                <button class="afspraak-kaart" type="button" data-dashboard-afspraak="dashboard-afspraak-{{ $afspraak['id'] }}" aria-haspopup="dialog">
-                    <div>
-                        <h3>{{ $isPatient ? 'Jouw afspraak' : $afspraak['patient'] }}</h3>
-                        <p>Medewerker: {{ $afspraak['medewerker'] }}</p>
-                    </div>
-                    <p class="afspraak-tijd">
-                        {{ $afspraak['start_tijd']->format('H:i') }}@if ($afspraak['eind_tijd'])&ndash;{{ $afspraak['eind_tijd']->format('H:i') }}@endif
-                    </p>
-                    <span class="afspraak-status">{{ ucfirst($afspraak['status']) }}</span>
-                </button>
-                <dialog class="afspraak-popup" id="dashboard-afspraak-{{ $afspraak['id'] }}" aria-labelledby="dashboard-afspraak-titel-{{ $afspraak['id'] }}">
-                    <div class="afspraak-popup-kop">
+            @if ($foutmelding)
+                <p class="fout" role="alert">{{ $foutmelding }}</p>
+            @else
+                @forelse ($appointmentsToday as $afspraak)
+                    <button class="afspraak-kaart" type="button" data-dashboard-afspraak="dashboard-afspraak-{{ $afspraak['id'] }}" aria-haspopup="dialog">
                         <div>
-                            <span>{{ $afspraak['start_tijd']->format('d-m-Y') }} · {{ $afspraak['start_tijd']->format('H:i') }}@if ($afspraak['eind_tijd'])&ndash;{{ $afspraak['eind_tijd']->format('H:i') }}@endif</span>
-                            <h2 id="dashboard-afspraak-titel-{{ $afspraak['id'] }}">Afspraakgegevens</h2>
+                            <h3>{{ $isPatient ? 'Jouw afspraak' : $afspraak['patient'] }}</h3>
+                            <p>Medewerker: {{ $afspraak['medewerker'] }}</p>
                         </div>
-                        <form method="dialog">
-                            <button class="afspraak-popup-sluiten" type="submit" aria-label="Sluiten">&times;</button>
-                        </form>
-                    </div>
-                    <dl>
-                        <dt>Datum</dt>
-                        <dd>{{ $afspraak['start_tijd']->format('d-m-Y') }}</dd>
-                        <dt>Tijd</dt>
-                        <dd>{{ $afspraak['start_tijd']->format('H:i') }}@if ($afspraak['eind_tijd'])&ndash;{{ $afspraak['eind_tijd']->format('H:i') }}@endif</dd>
-                        <dt>Medewerker</dt>
-                        <dd>{{ $afspraak['medewerker'] }}</dd>
-                        <dt>Patiënt</dt>
-                        <dd>{{ $afspraak['patient'] }}</dd>
-                        <dt>Status</dt>
-                        <dd>{{ ucfirst($afspraak['status']) }}</dd>
-                        @if ($afspraak['opmerking'])
-                            <dt>Opmerking</dt>
-                            <dd>{{ $afspraak['opmerking'] }}</dd>
-                        @endif
-                    </dl>
-                    <div class="afspraak-popup-acties">
-                        <form method="dialog">
-                            <button type="submit">Sluiten</button>
-                        </form>
-                    </div>
-                </dialog>
-            @empty
-                <p class="geen-afspraken">Er zijn vandaag geen aankomende afspraken.</p>
-            @endforelse
+                        <p class="afspraak-tijd">
+                            {{ $afspraak['start_tijd']->format('H:i') }}@if ($afspraak['eind_tijd'])&ndash;{{ $afspraak['eind_tijd']->format('H:i') }}@endif
+                        </p>
+                        <span class="afspraak-status">{{ ucfirst($afspraak['status']) }}</span>
+                    </button>
+                    <dialog class="afspraak-popup" id="dashboard-afspraak-{{ $afspraak['id'] }}" aria-labelledby="dashboard-afspraak-titel-{{ $afspraak['id'] }}">
+                        <div class="afspraak-popup-kop">
+                            <div>
+                                <span>{{ $afspraak['start_tijd']->format('d-m-Y') }} · {{ $afspraak['start_tijd']->format('H:i') }}@if ($afspraak['eind_tijd'])&ndash;{{ $afspraak['eind_tijd']->format('H:i') }}@endif</span>
+                                <h2 id="dashboard-afspraak-titel-{{ $afspraak['id'] }}">Afspraakgegevens</h2>
+                            </div>
+                            <form method="dialog">
+                                <button class="afspraak-popup-sluiten" type="submit" aria-label="Sluiten">&times;</button>
+                            </form>
+                        </div>
+                        <dl>
+                            <dt>Datum</dt>
+                            <dd>{{ $afspraak['start_tijd']->format('d-m-Y') }}</dd>
+                            <dt>Tijd</dt>
+                            <dd>{{ $afspraak['start_tijd']->format('H:i') }}@if ($afspraak['eind_tijd'])&ndash;{{ $afspraak['eind_tijd']->format('H:i') }}@endif</dd>
+                            <dt>Medewerker</dt>
+                            <dd>{{ $afspraak['medewerker'] }}</dd>
+                            <dt>Patiënt</dt>
+                            <dd>{{ $afspraak['patient'] }}</dd>
+                            <dt>Status</dt>
+                            <dd>{{ ucfirst($afspraak['status']) }}</dd>
+                            @if ($afspraak['opmerking'])
+                                <dt>Opmerking</dt>
+                                <dd>{{ $afspraak['opmerking'] }}</dd>
+                            @endif
+                        </dl>
+                        <div class="afspraak-popup-acties">
+                            <form method="dialog">
+                                <button type="submit">Sluiten</button>
+                            </form>
+                        </div>
+                    </dialog>
+                @empty
+                    <p class="geen-afspraken">Er zijn vandaag geen aankomende afspraken.</p>
+                @endforelse
+            @endif
         </div>
 
         <div class="dashboard-acties">

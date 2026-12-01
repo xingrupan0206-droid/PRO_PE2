@@ -6,9 +6,12 @@ use App\Models\Afspraak as AfspraakModel;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use PDOException;
 
 class Afspraak
 {
+    public const FOUTMELDING = 'Er zijn momenteel geen afspraak beschikbaar';
+
     public function weergave(Request $request): View
     {
         $nu = now();
@@ -49,28 +52,38 @@ class Afspraak
             $query->whereIn('afspraken.id', []);
         }
 
-        $appointmentsToday = $query
-            ->get()
-            ->map(fn (AfspraakModel $afspraak): array => [
-                'id' => (int) $afspraak->id,
-                'start_tijd' => $afspraak->start_tijd,
-                'eind_tijd' => $afspraak->eind_tijd,
-                'opmerking' => $afspraak->opmerking,
-                'patient' => $this->volledigeNaam(
-                    $afspraak->patient_voornaam,
-                    $afspraak->patient_tussenvoegsel,
-                    $afspraak->patient_achternaam,
-                ),
-                'medewerker' => $this->volledigeNaam(
-                    $afspraak->medewerker_voornaam,
-                    $afspraak->medewerker_tussenvoegsel,
-                    $afspraak->medewerker_achternaam,
-                ),
-                'status' => AfspraakModel::STATUSSEN[$afspraak->status] ?? (string) $afspraak->status,
-            ]);
+        $foutmelding = null;
+
+        try {
+            $appointmentsToday = $query
+                ->get()
+                ->map(fn (AfspraakModel $afspraak): array => [
+                    'id' => (int) $afspraak->id,
+                    'start_tijd' => $afspraak->start_tijd,
+                    'eind_tijd' => $afspraak->eind_tijd,
+                    'opmerking' => $afspraak->opmerking,
+                    'patient' => $this->volledigeNaam(
+                        $afspraak->patient_voornaam,
+                        $afspraak->patient_tussenvoegsel,
+                        $afspraak->patient_achternaam,
+                    ),
+                    'medewerker' => $this->volledigeNaam(
+                        $afspraak->medewerker_voornaam,
+                        $afspraak->medewerker_tussenvoegsel,
+                        $afspraak->medewerker_achternaam,
+                    ),
+                    'status' => AfspraakModel::STATUSSEN[$afspraak->status] ?? (string) $afspraak->status,
+                ]);
+        } catch (PDOException $exception) {
+            report($exception);
+
+            $appointmentsToday = collect();
+            $foutmelding = self::FOUTMELDING;
+        }
 
         return view('dashboard', [
             'appointmentsToday' => $appointmentsToday,
+            'foutmelding' => $foutmelding,
             'isPatient' => $isPatient,
             'today' => $nu,
         ]);

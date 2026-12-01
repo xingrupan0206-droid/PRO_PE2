@@ -3,6 +3,7 @@
 use App\Providers\Afspraak\Overzicht;
 use App\Providers\Afspraak\Toevoegen;
 use App\Providers\Afspraak\Wijzigen;
+use App\Providers\Dashboard\Afspraak as DashboardAfspraak;
 use Illuminate\Database\LostConnectionException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -55,6 +56,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $afspraakRoutes = ['afspraken.overzicht', 'afspraken.create', 'afspraken.beschikbaarheid', 'afspraken.store', 'afspraken.edit', 'afspraken.update', 'afspraken.cancel', 'afspraken.destroy'];
         $isAfspraakRoute = fn (Request $request): bool => $request->routeIs(...$afspraakRoutes);
+        $isDashboardRoute = fn (Request $request): bool => $request->routeIs('dashboard');
 
         $renderAfspraakFout = function (Request $request): Response {
             if ($request->routeIs('afspraken.beschikbaarheid')) {
@@ -84,9 +86,19 @@ return Application::configure(basePath: dirname(__DIR__))
             return response(Toevoegen::FOUTMELDING, 503);
         };
 
-        $exceptions->render(function (Throwable $exception, Request $request) use ($isDatabaseConnectionFailure, $isAfspraakRoute, $renderAfspraakFout): Response|false {
-            if (! $isAfspraakRoute($request) || ! $isDatabaseConnectionFailure($exception)) {
+        $exceptions->render(function (Throwable $exception, Request $request) use ($isDatabaseConnectionFailure, $isAfspraakRoute, $isDashboardRoute, $renderAfspraakFout): Response|false {
+            if (! $isAfspraakRoute($request) && ! $isDashboardRoute($request)) {
                 return false;
+            }
+
+            if (! $isDatabaseConnectionFailure($exception)) {
+                return false;
+            }
+
+            if ($isDashboardRoute($request)) {
+                return response()->view('dashboard-fout', [
+                    'foutmelding' => DashboardAfspraak::FOUTMELDING,
+                ], 503);
             }
 
             return $renderAfspraakFout($request);
