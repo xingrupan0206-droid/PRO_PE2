@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\AgendaRequest;
 use App\Models\Appointment;
+use App\Models\Employee;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\View\View;
@@ -43,6 +44,10 @@ class AgendaController extends Controller
             'nextDate' => $selectedDate->addDays($length),
             'days' => $days,
             'appointmentsByDay' => $appointmentsByDay,
+            'colleagues' => Employee::query()
+                ->with('user:id,name,first_name,prefix,last_name')
+                ->whereKeyNot($request->user()->employee->getKey())
+                ->get(['id', 'user_id']),
         ]);
     }
 }
