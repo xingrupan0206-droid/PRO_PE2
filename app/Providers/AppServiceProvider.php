@@ -2,10 +2,15 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** @var array<int, string> */
+    private const OVERZICHT_ROLLEN = ['admin', 'tandarts', 'mondhygienist', 'assistent'];
+
     /**
      * Register any application services.
      */
@@ -19,6 +24,22 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        $gebruikerKanAfsprakenBeheren = fn (User $user): bool => in_array(
+            $user->role?->name,
+            self::OVERZICHT_ROLLEN,
+            true,
+        );
+
+        Gate::define('view-appointment-overview', fn (User $user): bool => in_array(
+            $user->role?->name,
+            [...self::OVERZICHT_ROLLEN, 'patient'],
+            true,
+        ));
+
+        Gate::define('filter-appointment-by-employee', $gebruikerKanAfsprakenBeheren);
+        Gate::define('add-appointment', $gebruikerKanAfsprakenBeheren);
+        Gate::define('edit-appointment', $gebruikerKanAfsprakenBeheren);
+        Gate::define('cancel-appointment', $gebruikerKanAfsprakenBeheren);
+        Gate::define('delete-appointment', $gebruikerKanAfsprakenBeheren);
     }
 }
