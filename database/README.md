@@ -1,17 +1,29 @@
-# Database setup
+# SmilePro lokaal starten
 
-The schema and dashboard views are managed by Laravel migrations. The tables and data from `database/migrations/Tanarts.sql` have been mapped to Laravel naming conventions, while `users` remains compatible with Laravel's session authentication.
+Je hebt PHP 8.5, Composer en een draaiende MySQL-server nodig. Open een terminal in je checkout van `dev`.
 
-For local MySQL/MariaDB development:
+Maak een lege lokale database aan, bijvoorbeeld `Tandarts`, met `utf8mb4`. Voor een nieuwe checkout op Windows:
 
-1. Create a database named `Tandarts` using `utf8mb4` and `utf8mb4_unicode_ci`.
-2. Set `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `.env`.
-3. Run `php artisan migrate --seed`.
+```powershell
+composer install
+Copy-Item .env.example .env
+php artisan key:generate
+```
 
-The local `.env` and `.env.example` in this project are configured for the common WAMP defaults (`127.0.0.1:3306`, `root`, empty password). Update `.env` if your MySQL credentials differ. The database server must be running before migrations or the website can access it.
+Pas de database-instellingen in `.env` aan als die afwijken van de lokale WAMP-standaard. Voer op de lege demo-database uit:
 
-The development seeder creates all sample data from the SQL file. All sample accounts use password `wachtwoord`; do not use or seed these demo credentials in production.
+```sh
+php artisan migrate --seed
+php artisan smilepro:demo-appointments
+php artisan serve --host=127.0.0.1 --port=8000
+```
 
-Open `/login` to sign in. Successful logins go to the protected `/dashboard`; the dashboard includes a logout action.
+Gebruik op een bestaande installatie de bestaande `.env` en `APP_KEY`. Voer `php artisan migrate` en `php artisan smilepro:demo-appointments` uit om de lokale afspraakpagina’s beschikbaar te maken. De demo-opdracht slaat bestaande afspraak-tabellen over en laadt voorbeeldgegevens als alle benodigde afspraak-tabellen ontbreken. Gebruik een aparte demo-database als je al een gedeeltelijke installatie hebt.
 
-`php artisan migrate:fresh --seed` drops existing tables before rebuilding them. Use it only when you intend to delete the database contents.
+Open `http://127.0.0.1:8000/`. Bij `/login` kun je in een nieuw gevulde demo-database inloggen met wachtwoord `wachtwoord`:
+
+- `admin@tandarts.nl` voor `/medewerkers` en `/afspraken`.
+- `p.jansen@tandarts.nl` voor `/agenda`.
+- `jan.smit@mail.nl` voor het patiëntendashboard.
+
+Gebruik deze accounts uitsluitend in een lokale demo. `database/migrations/Tanarts.sql` bevat ook destructieve SQL voor het opnieuw opbouwen van het oorspronkelijke schema. De demo-opdracht selecteert alleen de benodigde `CREATE TABLE`- en `INSERT`-instructies uit dat bestand.
