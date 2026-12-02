@@ -22,7 +22,8 @@
     .alert-success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
     .alert-error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-    .search { display: flex; gap: 8px; }
+    .search { display: flex; flex: 1 1 320px; flex-wrap: wrap; gap: 8px; }
+    .search input[type="search"] { flex: 1 1 180px; min-width: 0; }
     select, input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="date"] { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
     input:focus { outline: 3px solid #bae6fd; border-color: #0284c7; }
     table { width: 100%; border-collapse: collapse; }
@@ -38,4 +39,23 @@
     .table-wrap { overflow-x: auto; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }
+    @media (max-width: 640px) {
+        header.topbar { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 16px; }
+        header.topbar nav { grid-column: 1 / -1; order: 3; flex-wrap: nowrap; overflow-x: auto; margin: 0 -4px; padding-bottom: 2px; }
+        header.topbar nav a { flex: 0 0 auto; }
+        main.page { margin: 20px auto; padding: 0 12px; }
+        section.card { padding: 20px 16px; border-radius: 12px; }
+        h1 { font-size: 1.5rem; }
+        .search .btn, .search select { flex: 1 1 auto; }
+        .table-wrap { overflow: visible; }
+        .responsive-table thead { display: none; }
+        .responsive-table, .responsive-table tbody, .responsive-table tr, .responsive-table td { display: block; width: 100%; }
+        .responsive-table tr { margin-bottom: 12px; padding: 4px 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: white; }
+        .responsive-table td { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; text-align: right; overflow-wrap: anywhere; }
+        .responsive-table td:last-child { border-bottom: 0; }
+        .responsive-table td::before { content: attr(data-label); flex: 0 0 auto; color: #475569; font-size: .8rem; font-weight: 600; text-align: left; text-transform: uppercase; letter-spacing: .03em; }
+        .responsive-table td.empty { display: block; text-align: center; }
+        .responsive-table td.empty::before { content: none; }
+        .pagination { flex-wrap: wrap; justify-content: center; }
+    }
 </style>
