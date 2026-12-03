@@ -6,7 +6,7 @@
     <style>
         .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
         .page-head p.lead { margin: 0; }
-        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 28px; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 28px; }
         .stat { padding: 18px 20px; border: 1px solid #e2e8f0; border-left: 5px solid #0369a1; border-radius: 12px; background: #f8fafc; }
         .stat-outstanding { border-left-color: #ca8a04; }
         .stat-overdue { border-left-color: #dc2626; }
@@ -20,8 +20,10 @@
         .invoice-table td.amount { font-variant-numeric: tabular-nums; font-weight: 600; }
         .result-count { color: #475569; font-weight: 600; }
         @media (max-width: 640px) {
-            .search { flex-wrap: wrap; width: 100%; }
             .search input, .search select { flex: 1 1 100%; }
+            .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .stat { padding: 14px; }
+            .stat-amount { font-size: 1.2rem; }
         }
     </style>
 @endpush
@@ -70,7 +72,7 @@
             </div>
 
             <div class="table-wrap">
-                <table class="invoice-table">
+                <table class="invoice-table responsive-table">
                     <thead>
                         <tr>
                             <th scope="col">Factuurnummer</th>
@@ -83,11 +85,11 @@
                     <tbody>
                         @forelse ($invoices as $invoice)
                             <tr>
-                                <td class="invoice-number">{{ $invoice->invoice_number }}</td>
-                                <td>{{ $invoice->patient->user->name }}</td>
-                                <td>{{ $invoice->invoice_date->format('d-m-Y') }}</td>
-                                <td class="amount">€ {{ number_format((float) $invoice->total_amount, 2, ',', '.') }}</td>
-                                <td><span class="badge badge-{{ $invoice->status }}">{{ $statusLabels[$invoice->status] ?? $invoice->status }}</span></td>
+                                <td class="invoice-number" data-label="Factuurnummer">{{ $invoice->invoice_number }}</td>
+                                <td data-label="Patiënt">{{ $invoice->patient->user->name }}</td>
+                                <td data-label="Factuurdatum">{{ $invoice->invoice_date->format('d-m-Y') }}</td>
+                                <td class="amount" data-label="Bedrag">€ {{ number_format((float) $invoice->total_amount, 2, ',', '.') }}</td>
+                                <td data-label="Betaalstatus"><span class="badge badge-{{ $invoice->status }}">{{ $statusLabels[$invoice->status] ?? $invoice->status }}</span></td>
                             </tr>
                         @empty
                             <tr>
