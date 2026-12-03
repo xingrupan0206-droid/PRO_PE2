@@ -23,7 +23,7 @@
             </div>
 
             <div class="table-wrap">
-                <table>
+                <table class="responsive-table">
                     <thead>
                         <tr>
                             <th scope="col">Naam</th>
@@ -35,10 +35,10 @@
                     <tbody>
                         @forelse ($patients as $patient)
                             <tr>
-                                <td>{{ $patient->user->name }}</td>
-                                <td>{{ $patient->birth_date->format('d-m-Y') }}</td>
-                                <td>{{ $patient->user->phone ?? '-' }}</td>
-                                <td>{{ $patient->user->email }}</td>
+                                <td data-label="Naam">{{ $patient->user->name }}</td>
+                                <td data-label="Geboortedatum">{{ $patient->birth_date->format('d-m-Y') }}</td>
+                                <td data-label="Telefoonnummer">{{ $patient->user->phone ?? '-' }}</td>
+                                <td data-label="E-mailadres">{{ $patient->user->email }}</td>
                             </tr>
                         @empty
                             <tr>
