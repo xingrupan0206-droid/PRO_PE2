@@ -12,31 +12,20 @@
     <a class="brand" href="{{ route('home') }}">SmilePro</a>
 
     @auth
-        <nav aria-label="Hoofdmenu">
-            <a href="{{ route('dashboard') }}" @class(['active' => request()->routeIs('dashboard')])>Dashboard</a>
-            @if (auth()->user()->isStaff() && Route::has('patients.index'))
-                <a href="{{ route('patients.index') }}" @class(['active' => request()->routeIs('patients.*')])>Patiënten</a>
-            @endif
-            @if (auth()->user()->isStaff() && Route::has('invoices.index'))
-                <a href="{{ route('invoices.index') }}" @class(['active' => request()->routeIs('invoices.*')])>Facturen</a>
-            @endif
-            @if (auth()->user()->hasRole('admin') && Route::has('employees.index'))
-                <a href="{{ route('employees.index') }}" @class(['active' => request()->routeIs('employees.*')])>Medewerkers</a>
-            @endif
-            @if (auth()->user()->employee && Route::has('agenda.index'))
-                <a href="{{ route('agenda.index') }}" @class(['active' => request()->routeIs('agenda.*')])>Mijn agenda</a>
-            @endif
-        </nav>
-
+        @include('partials.app-navigation')
+        <a class="dashboard-link" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
+        @if (auth()->user()->employee && Route::has('agenda.index'))
+            <a class="dashboard-link" href="{{ route('agenda.index') }}" @if (request()->routeIs('agenda.*')) aria-current="page" @endif>Mijn agenda</a>
+        @endif
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button class="btn btn-light" type="submit">Uitloggen</button>
+            <button class="uitlog-knop" type="submit">Uitloggen</button>
         </form>
     @else
-        <nav aria-label="Account">
-            <a href="{{ route('login') }}">Inloggen</a>
+        <nav class="hoofd-navigatie" aria-label="Account">
+            <a class="overzicht-link" href="{{ route('login') }}">Inloggen</a>
             @if (Route::has('register'))
-                <a href="{{ route('register') }}">Registreren</a>
+                <a class="overzicht-link" href="{{ route('register') }}">Registreren</a>
             @endif
         </nav>
     @endauth
